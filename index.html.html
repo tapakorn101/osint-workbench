@@ -1,0 +1,2901 @@
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#070b14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="OSINT Workbench" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>OSINT Investigation Workbench — เครื่องมือสืบค้นและวิเคราะห์ความเชื่อมโยง</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-deep: #070b14;
+      --bg-card: #0f172a;
+      --bg-elevated: #131d33;
+      --border-slate: #1e293b;
+      --cyan: #06b6d4;
+      --emerald: #10b981;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100vh;
+      min-height: 100dvh;
+      background-color: var(--bg-deep);
+      color: #e2e8f0;
+      font-family: 'Noto Sans Thai', 'Inter', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+
+    .font-mono-code {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    /* Dark Tactical Scrollbars */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #070b14;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #334155;
+    }
+
+    /* Safe Area Utilities */
+    .pt-safe {
+      padding-top: var(--safe-top);
+    }
+    .pb-safe {
+      padding-bottom: var(--safe-bottom);
+    }
+
+    /* Tactical Grid Background */
+    .tactical-bg {
+      background-color: #070b14;
+      background-image:
+        linear-gradient(rgba(6, 182, 212, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(6, 182, 212, 0.04) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+
+    /* Prevent iOS Safari Auto-Zoom on Inputs */
+    @media (max-width: 767px) {
+      input, select, textarea {
+        font-size: 16px !important;
+      }
+      .main-content-pad {
+        padding-bottom: calc(82px + var(--safe-bottom));
+      }
+    }
+
+    /* Auto-fill Responsive Grid for Dork Cards */
+    .dork-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
+      gap: 1rem;
+    }
+
+    /* Graph Canvas Height */
+    .graph-canvas-wrap {
+      height: calc(100vh - 210px);
+      min-height: 460px;
+    }
+    @media (max-width: 767px) {
+      .graph-canvas-wrap {
+        height: 420px;
+        min-height: 360px;
+      }
+    }
+
+    /* Active Tab Styling */
+    .nav-tab-active {
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.22), rgba(16, 185, 129, 0.16));
+      border-color: rgba(6, 182, 212, 0.65);
+      color: #67e8f9;
+      box-shadow: 0 0 18px rgba(6, 182, 212, 0.16);
+    }
+
+    .mobile-tab-active {
+      color: #22d3ee;
+    }
+    .mobile-tab-active .mobile-tab-dot {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* Subtle Pulse */
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(6, 182, 212, 0.35); }
+      50% { box-shadow: 0 0 0 8px rgba(6, 182, 212, 0); }
+    }
+    .pulse-cyan {
+      animation: pulseGlow 2.4s infinite;
+    }
+  </style>
+</head>
+<body class="tactical-bg text-slate-200 antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+
+  <!-- ==================== FULL-SCREEN PIN / PASSCODE GATE ==================== -->
+  <div id="pinGateOverlay" class="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-[#050810]/95 p-4 backdrop-blur-md pt-safe pb-safe">
+    <div class="my-auto w-full max-w-[430px] rounded-2xl border border-slate-800 bg-[#0b1222]/95 p-5 sm:p-6 shadow-2xl shadow-black/70">
+      <div class="flex flex-col items-center text-center">
+        <div class="pulse-cyan mb-3 flex h-14 w-14 items-center justify-center rounded-2xl border border-cyan-500/40 bg-cyan-500/10 text-cyan-400">
+          <svg class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <rect x="4" y="11" width="16" height="10" rx="2" />
+            <path d="M8 11V7a4 4 0 018 0v4" />
+          </svg>
+        </div>
+        <span class="rounded-full border border-rose-500/40 bg-rose-500/10 px-3 py-0.5 text-[11px] font-semibold tracking-wider text-rose-300">RESTRICTED ACCESS</span>
+        <h1 class="mt-2 text-lg sm:text-xl font-bold tracking-tight text-white">OSINT INVESTIGATION WORKBENCH</h1>
+        <p class="mt-1 text-xs text-slate-400">ระบบควบคุมการเข้าถึง • กรุณาระบุรหัสผ่าน (PIN / Passcode)</p>
+      </div>
+
+      <div class="mt-5">
+        <div class="relative">
+          <input
+            id="pinInput"
+            type="password"
+            autocomplete="off"
+            inputmode="text"
+            placeholder="กรอกรหัสผ่าน..."
+            class="font-mono-code min-h-[48px] w-full rounded-xl border border-cyan-500/50 bg-[#070b14] px-4 pr-12 text-center text-lg tracking-[0.3em] text-cyan-300 placeholder:tracking-normal placeholder:text-slate-600 focus:border-cyan-400 focus:outline-none focus:ring-2 focus:ring-cyan-500/30"
+          />
+          <button
+            id="btnTogglePinVis"
+            type="button"
+            aria-label="แสดงหรือซ่อนรหัสผ่าน"
+            class="absolute right-2 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800 hover:text-cyan-300"
+          >
+            <svg id="iconPinEye" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+          </button>
+        </div>
+
+        <div id="pinErrorBox" class="mt-2.5 hidden rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-center text-xs font-medium text-rose-300"></div>
+
+        <!-- On-Screen Numeric Keypad -->
+        <div id="pinKeypad" class="mt-4 grid grid-cols-3 gap-2">
+          <button type="button" data-key="1" class="pin-key min-h-[48px] rounded-xl border border-slate-800 bg-[#0f172a] text-base font-semibold text-white hover:border-cyan-500/50 hover:bg-slate-800 active:scale-95">1</button>
+          <button type="button" data-key="2" class="pin-key min-h-[48px] rounded-xl border border-slate-800 bg-[#0f172a] text-base font-semibold text-white hover:border-cyan-500/50 hover:bg-slate-800 active:scale-95">2</button>
+          <button type="button" data-key="3" class="pin-key min-h-[48px] rounded-xl border border-slate-800 bg-[#0f172a] text-base font-semibold text-white hover:border-cyan-500/50 hover:bg-slate-800 active:scale-95">3</button>
+          <button type="button" data-key="4" class="pin-key min-h-[48px] rounded-xl border border-slate-800 bg-[#0f172a] text-base font-semibold text-white hover:border-cyan-500/50 hover:bg-slate-800 active:scale-95">4</button>
+          <button type="button" data-key="5" class="pin-key min-h-[48px] rounded-xl border border-slate-800 bg-[#0f172a] text-base font-semibold text-white hover:border-cyan-500/50 hover:bg-slate-800 active:scale-95">5</button>
+          <button type="button" data-key="6" class="pin-key min-h-[48px] rounded-xl border border-slate-800 bg-[#0f172a] text-base font-semibold text-white hover:border-cyan-500/50 hover:bg-slate-800 active:scale-95">6</button>
+          <button type="button" data-key="7" class="pin-key min-h-[48px] rounded-xl border border-slate-800 bg-[#0f172a] text-base font-semibold text-white hover:border-cyan-500/50 hover:bg-slate-800 active:scale-95">7</button>
+          <button type="button" data-key="8" class="pin-key min-h-[48px] rounded-xl border border-slate-800 bg-[#0f172a] text-base font-semibold text-white hover:border-cyan-500/50 hover:bg-slate-800 active:scale-95">8</button>
+          <button type="button" data-key="9" class="pin-key min-h-[48px] rounded-xl border border-slate-800 bg-[#0f172a] text-base font-semibold text-white hover:border-cyan-500/50 hover:bg-slate-800 active:scale-95">9</button>
+          <button type="button" data-key="CLEAR" class="pin-key min-h-[48px] rounded-xl border border-rose-500/30 bg-rose-500/10 text-xs font-semibold text-rose-300 hover:bg-rose-500/20 active:scale-95">ล้าง</button>
+          <button type="button" data-key="0" class="pin-key min-h-[48px] rounded-xl border border-slate-800 bg-[#0f172a] text-base font-semibold text-white hover:border-cyan-500/50 hover:bg-slate-800 active:scale-95">0</button>
+          <button type="button" data-key="BACK" class="pin-key min-h-[48px] rounded-xl border border-amber-500/30 bg-amber-500/10 text-xs font-semibold text-amber-300 hover:bg-amber-500/20 active:scale-95">ลบ ⌫</button>
+        </div>
+
+        <button
+          id="btnUnlockApp"
+          type="button"
+          class="mt-4 min-h-[48px] w-full rounded-xl bg-gradient-to-r from-cyan-600 to-emerald-600 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-cyan-900/40 hover:from-cyan-500 hover:to-emerald-500 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          ปลดล็อกเข้าสู่ระบบ
+        </button>
+
+        <div id="defaultPinHint" class="mt-3 rounded-xl border border-cyan-500/25 bg-cyan-500/5 px-3 py-2 text-center text-xs text-cyan-300">
+          รหัสเริ่มต้น: <span class="font-mono-code font-bold text-white">2569</span> — สามารถเปลี่ยนได้หลังเข้าสู่ระบบ
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN APPLICATION SHELL ==================== -->
+  <div id="appShell" class="flex min-h-screen w-full flex-col">
+
+    <!-- STICKY TOP HEADER BAR -->
+    <header class="sticky top-0 z-40 w-full border-b border-slate-800/90 bg-[#070b14]/95 backdrop-blur-md pt-safe">
+      <div class="flex w-full flex-wrap items-center justify-between gap-2 px-3 py-2.5 sm:px-4">
+        <!-- Brand & Clock -->
+        <div class="flex items-center gap-2.5">
+          <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-cyan-500/40 bg-cyan-500/15 text-cyan-400">
+            <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="9" />
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 3v3M12 18v3M3 12h3M18 12h3" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">OSINT Workbench</h1>
+              <span class="hidden sm:inline-block rounded-md border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300">LOCAL 100%</span>
+            </div>
+            <div id="liveThaiClock" class="font-mono-code text-[11px] text-cyan-300/90">กำลังโหลดเวลา พ.ศ....</div>
+          </div>
+        </div>
+
+        <!-- Desktop Controls -->
+        <div class="hidden md:flex flex-wrap items-center gap-2">
+          <!-- Case Selector -->
+          <div class="flex items-center gap-1 rounded-xl border border-slate-800 bg-[#0f172a] p-1">
+            <select id="caseSelector" class="h-8 max-w-[180px] rounded-lg bg-transparent px-2 text-xs font-medium text-white focus:outline-none">
+            </select>
+            <button id="btnNewCase" type="button" title="สร้างเคสใหม่" class="h-8 rounded-lg bg-cyan-500/15 px-2 text-xs font-semibold text-cyan-300 hover:bg-cyan-500/25">+ เคส</button>
+            <button id="btnDeleteCase" type="button" title="ลบเคสปัจจุบัน" class="h-8 rounded-lg bg-rose-500/10 px-2 text-xs font-semibold text-rose-300 hover:bg-rose-500/20">ลบ</button>
+          </div>
+
+          <!-- Operator Name -->
+          <div class="flex items-center gap-1.5 rounded-xl border border-slate-800 bg-[#0f172a] px-2.5 py-1">
+            <span class="text-[11px] text-slate-400">ผู้ปฏิบัติงาน:</span>
+            <input id="operatorNameInput" type="text" placeholder="ระบุชื่อ/รหัส" class="h-7 w-28 bg-transparent text-xs font-medium text-emerald-300 placeholder:text-slate-600 focus:outline-none" />
+          </div>
+
+          <!-- Action Buttons -->
+          <button id="btnBackupJson" type="button" class="h-9 rounded-xl border border-slate-700 bg-[#0f172a] px-2.5 text-xs font-medium text-slate-200 hover:border-cyan-500/50 hover:text-cyan-300">สำรอง .JSON</button>
+          <button id="btnImportJson" type="button" class="h-9 rounded-xl border border-slate-700 bg-[#0f172a] px-2.5 text-xs font-medium text-slate-200 hover:border-cyan-500/50 hover:text-cyan-300">นำเข้า .JSON</button>
+          <button id="btnToggleFullscreen" type="button" class="h-9 rounded-xl border border-cyan-500/30 bg-cyan-500/10 px-2.5 text-xs font-medium text-cyan-300 hover:bg-cyan-500/20">เต็มหน้าจอ</button>
+          <button id="btnOpenPwaModal" type="button" class="h-9 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-2.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20">ติดตั้งแอป (PWA)</button>
+          <button id="btnOpenPassSettings" type="button" class="h-9 rounded-xl border border-amber-500/35 bg-amber-500/10 px-2.5 text-xs font-semibold text-amber-300 hover:bg-amber-500/20">รหัสผ่าน</button>
+          <button id="btnLockNow" type="button" class="h-9 rounded-xl border border-rose-500/40 bg-rose-500/15 px-2.5 text-xs font-semibold text-rose-300 hover:bg-rose-500/25">ล็อกจอ</button>
+        </div>
+
+        <!-- Mobile Quick Buttons -->
+        <div class="flex items-center gap-1.5 md:hidden">
+          <button id="btnMobileLockNow" type="button" aria-label="ล็อกหน้าจอ" class="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-rose-500/40 bg-rose-500/15 text-rose-300">
+            <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <rect x="4" y="11" width="16" height="10" rx="2" />
+              <path d="M8 11V7a4 4 0 018 0v4" />
+            </svg>
+          </button>
+          <button id="btnOpenMobileDrawer" type="button" aria-label="เปิดเมนู" class="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-slate-700 bg-[#0f172a] text-cyan-300">
+            <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Desktop 4-Tab Navigation Bar -->
+      <nav class="hidden md:flex w-full items-center gap-2 border-t border-slate-800/80 bg-[#0a101f]/90 px-4 py-2">
+        <button data-tab="dorks" class="main-tab-btn flex items-center gap-2 rounded-xl border border-slate-800 bg-[#0f172a] px-4 py-2 text-xs font-semibold text-slate-300 transition hover:border-cyan-500/40 hover:text-white">
+          <span>1. สร้างคำค้น & ตัวระบุไทย</span>
+        </button>
+        <button data-tab="evidence" class="main-tab-btn flex items-center gap-2 rounded-xl border border-slate-800 bg-[#0f172a] px-4 py-2 text-xs font-semibold text-slate-300 transition hover:border-cyan-500/40 hover:text-white">
+          <span>2. บันทึกหลักฐาน A1–F6</span>
+          <span id="badgeEvidenceCount" class="rounded-full bg-cyan-500/20 px-1.5 py-0.5 text-[10px] text-cyan-300">0</span>
+        </button>
+        <button data-tab="graph" class="main-tab-btn flex items-center gap-2 rounded-xl border border-slate-800 bg-[#0f172a] px-4 py-2 text-xs font-semibold text-slate-300 transition hover:border-cyan-500/40 hover:text-white">
+          <span>3. ผังความเชื่อมโยงเครือข่าย</span>
+          <span id="badgeGraphCount" class="rounded-full bg-emerald-500/20 px-1.5 py-0.5 text-[10px] text-emerald-300">0</span>
+        </button>
+        <button data-tab="exif" class="main-tab-btn flex items-center gap-2 rounded-xl border border-slate-800 bg-[#0f172a] px-4 py-2 text-xs font-semibold text-slate-300 transition hover:border-cyan-500/40 hover:text-white">
+          <span>4. ตรวจภาพ EXIF & พิกัดในเครื่อง</span>
+        </button>
+      </nav>
+    </header>
+
+    <!-- Hidden File Input for JSON Import -->
+    <input id="jsonImportInput" type="file" accept=".json,application/json" class="hidden" />
+
+    <!-- ==================== MAIN CONTENT AREA ==================== -->
+    <main class="main-content-pad w-full flex-1 px-3 py-4 sm:px-4">
+
+      <!-- ==================== TAB 1: DORK GENERATOR ==================== -->
+      <section id="tab-dorks" class="tab-panel w-full space-y-4">
+        <!-- Input Selectors Card -->
+        <div class="rounded-2xl border border-slate-800 bg-[#0f172a]/90 p-4 shadow-xl">
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm sm:text-base font-bold text-white">กรอกตัวระบุเป้าหมาย (Thai OSINT Selectors)</h2>
+              <p class="text-xs text-slate-400">กรอกอย่างน้อย 1 ช่องเพื่อสร้างคำค้น Google Dorks อัตโนมัติ และสร้างคำค้นผสม (Cross-Pivot) เมื่อกรอก 2 ช่องขึ้นไป</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="btnClearSelectors" type="button" class="min-h-[40px] rounded-xl border border-slate-700 bg-slate-800/70 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-700">ล้างข้อมูลช่องกรอก</button>
+              <button id="btnSyncSelectorsToGraph" type="button" class="min-h-[40px] rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/25">ส่งเข้าผังเครือข่าย</button>
+              <button id="btnExportDorksTxt" type="button" class="min-h-[40px] rounded-xl border border-cyan-500/40 bg-cyan-500/15 px-3 py-1.5 text-xs font-semibold text-cyan-300 hover:bg-cyan-500/25">ส่งออกรายงาน .TXT</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <!-- Phone -->
+            <div class="rounded-xl border border-slate-800 bg-[#0b1222] p-3">
+              <div class="mb-1.5 flex items-center justify-between">
+                <label for="selPhone" class="text-xs font-semibold text-cyan-300">เบอร์โทรศัพท์ไทย</label>
+                <button id="btnTogglePhoneMode" type="button" class="rounded-md border border-cyan-500/35 bg-cyan-500/10 px-2 py-0.5 text-[10px] font-semibold text-cyan-300">กระชับ (3)</button>
+              </div>
+              <input id="selPhone" type="text" placeholder="เช่น 081-234-5678 หรือ +66812345678" class="min-h-[42px] w-full rounded-lg border border-slate-700 bg-[#070b14] px-3 py-2 text-xs text-white placeholder:text-slate-600 focus:border-cyan-400 focus:outline-none" />
+              <div id="phoneNormalizedPreview" class="mt-1.5 truncate font-mono-code text-[10px] text-slate-400"></div>
+            </div>
+
+            <!-- Email -->
+            <div class="rounded-xl border border-slate-800 bg-[#0b1222] p-3">
+              <label for="selEmail" class="mb-1.5 block text-xs font-semibold text-cyan-300">อีเมล (Email)</label>
+              <input id="selEmail" type="email" placeholder="เช่น target.name@gmail.com" class="min-h-[42px] w-full rounded-lg border border-slate-700 bg-[#070b14] px-3 py-2 text-xs text-white placeholder:text-slate-600 focus:border-cyan-400 focus:outline-none" />
+            </div>
+
+            <!-- Facebook URL / Username -->
+            <div class="rounded-xl border border-slate-800 bg-[#0b1222] p-3">
+              <label for="selFacebook" class="mb-1.5 block text-xs font-semibold text-cyan-300">ลิงก์ Facebook / Username / UID</label>
+              <input id="selFacebook" type="text" placeholder="เช่น facebook.com/profile.php?id=1000..." class="min-h-[42px] w-full rounded-lg border border-slate-700 bg-[#070b14] px-3 py-2 text-xs text-white placeholder:text-slate-600 focus:border-cyan-400 focus:outline-none" />
+              <div id="fbExtractedPreview" class="mt-1.5 truncate font-mono-code text-[10px] text-emerald-300/90"></div>
+            </div>
+
+            <!-- Full Name / Nickname -->
+            <div class="rounded-xl border border-slate-800 bg-[#0b1222] p-3">
+              <label for="selName" class="mb-1.5 block text-xs font-semibold text-cyan-300">ชื่อ-นามสกุล / ชื่อเล่น</label>
+              <input id="selName" type="text" placeholder="เช่น สมชาย ใจดี หรือ ชื่อเล่น" class="min-h-[42px] w-full rounded-lg border border-slate-700 bg-[#070b14] px-3 py-2 text-xs text-white placeholder:text-slate-600 focus:border-cyan-400 focus:outline-none" />
+            </div>
+
+            <!-- LINE ID -->
+            <div class="rounded-xl border border-slate-800 bg-[#0b1222] p-3">
+              <label for="selLine" class="mb-1.5 block text-xs font-semibold text-emerald-300">LINE ID</label>
+              <input id="selLine" type="text" placeholder="เช่น somchai_99 หรือ @shopname" class="min-h-[42px] w-full rounded-lg border border-slate-700 bg-[#070b14] px-3 py-2 text-xs text-white placeholder:text-slate-600 focus:border-emerald-400 focus:outline-none" />
+            </div>
+
+            <!-- License Plate + 77 Provinces -->
+            <div class="rounded-xl border border-slate-800 bg-[#0b1222] p-3">
+              <label class="mb-1.5 block text-xs font-semibold text-emerald-300">ป้ายทะเบียนรถ + จังหวัด (77 จังหวัด)</label>
+              <div class="flex gap-1.5">
+                <input id="selPlate" type="text" placeholder="เช่น 1กข 1234" class="min-h-[42px] w-1/2 rounded-lg border border-slate-700 bg-[#070b14] px-2.5 py-2 text-xs text-white placeholder:text-slate-600 focus:border-emerald-400 focus:outline-none" />
+                <select id="selProvince" class="min-h-[42px] w-1/2 rounded-lg border border-slate-700 bg-[#070b14] px-2 py-2 text-xs text-slate-200 focus:border-emerald-400 focus:outline-none">
+                  <option value="">-- ทุกจังหวัด --</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Bank Account / PromptPay -->
+            <div class="rounded-xl border border-slate-800 bg-[#0b1222] p-3">
+              <label for="selBank" class="mb-1.5 block text-xs font-semibold text-emerald-300">เลขบัญชีธนาคาร / พร้อมเพย์</label>
+              <input id="selBank" type="text" placeholder="เช่น 123-4-56789-0" class="min-h-[42px] w-full rounded-lg border border-slate-700 bg-[#070b14] px-3 py-2 text-xs text-white placeholder:text-slate-600 focus:border-emerald-400 focus:outline-none" />
+            </div>
+
+            <!-- Extra Keywords & Gov Filter -->
+            <div class="rounded-xl border border-slate-800 bg-[#0b1222] p-3">
+              <label for="selExtra" class="mb-1.5 block text-xs font-semibold text-amber-300">พื้นที่ / คำค้นเพิ่มเติม</label>
+              <input id="selExtra" type="text" placeholder="เช่น ขอนแก่น, บริษัท, โรงเรียน" class="min-h-[42px] w-full rounded-lg border border-slate-700 bg-[#070b14] px-3 py-2 text-xs text-white placeholder:text-slate-600 focus:border-amber-400 focus:outline-none" />
+              <label class="mt-2 flex cursor-pointer items-center gap-2 text-[11px] text-slate-300">
+                <input id="chkGovOnly" type="checkbox" class="h-4 w-4 rounded border-slate-600 bg-slate-900 accent-cyan-500" />
+                <span>เพิ่มชุดค้นหาเอกสารราชการไทย (<span class="font-mono-code text-cyan-300">site:.go.th</span>)</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Facebook Quick Action Pivots -->
+        <div id="fbQuickPivotPanel" class="hidden rounded-2xl border border-cyan-500/35 bg-cyan-950/20 p-4">
+          <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="rounded-md bg-cyan-500/20 px-2 py-0.5 text-[11px] font-bold text-cyan-300">FACEBOOK QUICK PIVOTS</span>
+              <span id="fbPivotMeta" class="font-mono-code text-xs text-slate-300"></span>
+            </div>
+            <span class="text-[11px] text-slate-400">เปิดลิงก์ตรวจสอบบัญชีและประวัติย้อนหลังทันที</span>
+          </div>
+          <div id="fbPivotButtons" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- Generated Dork Cards Header -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <h3 class="text-sm font-bold text-white">ชุดคำสั่ง Dorks ที่สร้างขึ้น</h3>
+            <span id="dorkCountBadge" class="rounded-full border border-cyan-500/30 bg-cyan-500/15 px-2.5 py-0.5 text-xs font-semibold text-cyan-300">0 ชุด</span>
+          </div>
+          <div class="text-xs text-slate-400">ตัวนับคำ Google สูงสุด 32 คำ • แก้ไขคำสั่งบนการ์ดได้ทันที</div>
+        </div>
+
+        <!-- Dork Cards Container -->
+        <div id="dorkCardsContainer" class="dork-grid"></div>
+      </section>
+
+      <!-- ==================== TAB 2: EVIDENCE LOG A1-F6 ==================== -->
+      <section id="tab-evidence" class="tab-panel hidden w-full space-y-4">
+        <!-- 4 KPI Cards -->
+        <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div class="rounded-2xl border border-slate-800 bg-[#0f172a] p-4">
+            <div class="text-xs text-slate-400">หลักฐานทั้งหมด</div>
+            <div id="kpiTotal" class="mt-1 text-2xl font-bold text-white">0</div>
+          </div>
+          <div class="rounded-2xl border border-emerald-500/30 bg-[#0f172a] p-4">
+            <div class="text-xs text-emerald-300">ความน่าเชื่อถือสูง (A1–B2)</div>
+            <div id="kpiHigh" class="mt-1 text-2xl font-bold text-emerald-400">0</div>
+          </div>
+          <div class="rounded-2xl border border-cyan-500/30 bg-[#0f172a] p-4">
+            <div class="text-xs text-cyan-300">ยืนยันแล้ว</div>
+            <div id="kpiVerified" class="mt-1 text-2xl font-bold text-cyan-400">0</div>
+          </div>
+          <div class="rounded-2xl border border-amber-500/30 bg-[#0f172a] p-4">
+            <div class="text-xs text-amber-300">รอยืนยัน</div>
+            <div id="kpiPending" class="mt-1 text-2xl font-bold text-amber-400">0</div>
+          </div>
+        </div>
+
+        <!-- Add/Edit Evidence Form -->
+        <div class="rounded-2xl border border-slate-800 bg-[#0f172a] p-4">
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 id="evidenceFormTitle" class="text-sm font-bold text-white">เพิ่มรายการหลักฐานใหม่ (Admiralty System A1–F6)</h2>
+            <div class="flex flex-wrap gap-2">
+              <button id="btnExportCsv" type="button" class="min-h-[40px] rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/25">ส่งออก .CSV (Excel)</button>
+              <button id="btnExportEvidenceTxt" type="button" class="min-h-[40px] rounded-xl border border-cyan-500/40 bg-cyan-500/15 px-3 py-1.5 text-xs font-semibold text-cyan-300 hover:bg-cyan-500/25">ส่งออกรายงาน .TXT</button>
+            </div>
+          </div>
+
+          <input id="evEditId" type="hidden" value="" />
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div class="sm:col-span-2">
+              <label class="mb-1 block text-xs text-slate-300">หัวข้อหลักฐาน *</label>
+              <input id="evTitle" type="text" placeholder="เช่น พบโปรไฟล์ Facebook เชื่อมโยงเบอร์ 081-xxx" class="min-h-[42px] w-full rounded-xl border border-slate-700 bg-[#070b14] px-3 py-2 text-xs text-white focus:border-cyan-400 focus:outline-none" />
+            </div>
+            <div>
+              <label class="mb-1 block text-xs text-slate-300">หมวดหมู่</label>
+              <select id="evCategory" class="min-h-[42px] w-full rounded-xl border border-slate-700 bg-[#070b14] px-3 py-2 text-xs text-white focus:border-cyan-400 focus:outline-none">
+                <option value="โปรไฟล์โซเชียล">โปรไฟล์โซเชียล</option>
+                <option value="เบอร์โทรศัพท์">เบอร์โทรศัพท์</option>
+                <option value="ภาพถ่าย/พิกัด">ภาพถ่าย/พิกัด</option>
+                <option value="เอกสารสาธารณะ">เอกสารสาธารณะ</option>
+                <option value="บัญชีการเงิน">บัญชีการเงิน</option>
+                <option value="ยานพาหนะ">ยานพาหนะ</option>
+                <option value="อื่นๆ">อื่นๆ</option>
+              </select>
+            </div>
+            <div>
+              <label class="mb-1 block text-xs text-slate-300">สถานะ</label>
+              <select id="evStatus" class="min-h-[42px] w-full rounded-xl border border-slate-700 bg-[#070b14] px-3 py-2 text-xs text-white focus:border-cyan-400 focus:outline-none">
+                <option value="รอยืนยัน">รอยืนยัน</option>
+                <option value="ยืนยันแล้ว">ยืนยันแล้ว</option>
+                <option value="ขัดแย้ง/ข้อมูลลวง">ขัดแย้ง/ข้อมูลลวง</option>
+              </select>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="mb-1 block text-xs text-slate-300">ลิงก์ / แหล่งที่มา</label>
+              <input id="evSource" type="text" placeholder="https://... หรือระบุแหล่งข้อมูล" class="min-h-[42px] w-full rounded-xl border border-slate-700 bg-[#070b14] px-3 py-2 text-xs text-white focus:border-cyan-400 focus:outline-none" />
+            </div>
+            <div>
+              <label class="mb-1 block text-xs text-slate-300">ความน่าเชื่อถือแหล่งข่าว (A–F)</label>
+              <select id="evRel" class="min-h-[42px] w-full rounded-xl border border-slate-700 bg-[#070b14] px-3 py-2 text-xs text-white focus:border-cyan-400 focus:outline-none">
+                <option value="A">A - เชื่อถือได้สมบูรณ์</option>
+                <option value="B" selected>B - มักเชื่อถือได้</option>
+                <option value="C">C - เชื่อถือได้พอสมควร</option>
+                <option value="D">D - มักไม่น่าเชื่อถือ</option>
+                <option value="E">E - ไม่น่าเชื่อถือ</option>
+                <option value="F">F - ไม่สามารถประเมินได้</option>
+              </select>
+            </div>
+            <div>
+              <label class="mb-1 block text-xs text-slate-300">ความแม่นยำข้อมูล (1–6)</label>
+              <select id="evAcc" class="min-h-[42px] w-full rounded-xl border border-slate-700 bg-[#070b14] px-3 py-2 text-xs text-white focus:border-cyan-400 focus:outline-none">
+                <option value="1">1 - ยืนยันจากแหล่งอิสระอื่น</option>
+                <option value="2" selected>2 - น่าจะเป็นความจริง</option>
+                <option value="3">3 - อาจเป็นความจริง</option>
+                <option value="4">4 - น่าสงสัย</option>
+                <option value="5">5 - ไม่น่าเป็นไปได้</option>
+                <option value="6">6 - ไม่สามารถตัดสินได้</option>
+              </select>
+            </div>
+            <div class="sm:col-span-2 lg:col-span-4">
+              <label class="mb-1 block text-xs text-slate-300">หมายเหตุ / รายละเอียดการวิเคราะห์</label>
+              <textarea id="evNotes" rows="2" placeholder="บันทึกรายละเอียดเบาะแส ข้อสังเกต หรือจุดเชื่อมโยง..." class="w-full rounded-xl border border-slate-700 bg-[#070b14] px-3 py-2 text-xs text-white focus:border-cyan-400 focus:outline-none"></textarea>
+            </div>
+          </div>
+
+          <div class="mt-3 flex flex-wrap items-center gap-2">
+            <button id="btnSaveEvidence" type="button" class="min-h-[44px] rounded-xl bg-gradient-to-r from-cyan-600 to-emerald-600 px-5 py-2 text-xs font-bold text-white hover:from-cyan-500 hover:to-emerald-500">บันทึกหลักฐาน</button>
+            <button id="btnCancelEditEvidence" type="button" class="hidden min-h-[44px] rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-700">ยกเลิกการแก้ไข</button>
+          </div>
+        </div>
+
+        <!-- Search & Filter Bar -->
+        <div class="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-800 bg-[#0f172a] p-3">
+          <input id="evSearchInput" type="text" placeholder="ค้นหาหลักฐาน, ลิงก์, หมายเหตุ..." class="min-h-[42px] flex-1 min-w-[200px] rounded-xl border border-slate-700 bg-[#070b14] px-3 py-2 text-xs text-white focus:border-cyan-400 focus:outline-none" />
+          <select id="evFilterRel" class="min-h-[42px] rounded-xl border border-slate-700 bg-[#070b14] px-3 py-2 text-xs text-slate-200 focus:border-cyan-400 focus:outline-none">
+            <option value="">ทุกระดับความน่าเชื่อถือ</option>
+            <option value="HIGH">เฉพาะความน่าเชื่อถือสูง (A1–B2)</option>
+            <option value="A">ระดับ A</option>
+            <option value="B">ระดับ B</option>
+            <option value="C">ระดับ C</option>
+            <option value="D">ระดับ D</option>
+            <option value="E">ระดับ E</option>
+            <option value="F">ระดับ F</option>
+          </select>
+          <select id="evFilterStatus" class="min-h-[42px] rounded-xl border border-slate-700 bg-[#070b14] px-3 py-2 text-xs text-slate-200 focus:border-cyan-400 focus:outline-none">
+            <option value="">ทุกสถานะ</option>
+            <option value="รอยืนยัน">รอยืนยัน</option>
+            <option value="ยืนยันแล้ว">ยืนยันแล้ว</option>
+            <option value="ขัดแย้ง/ข้อมูลลวง">ขัดแย้ง/ข้อมูลลวง</option>
+          </select>
+        </div>
+
+        <!-- Desktop Table -->
+        <div class="hidden md:block overflow-x-auto rounded-2xl border border-slate-800 bg-[#0f172a]">
+          <table class="w-full text-left text-xs">
+            <thead class="border-b border-slate-800 bg-[#0b1222] text-[11px] uppercase text-slate-400">
+              <tr>
+                <th class="px-4 py-3">วัน-เวลา (พ.ศ.)</th>
+                <th class="px-4 py-3">หัวข้อ / รายละเอียด</th>
+                <th class="px-4 py-3">หมวดหมู่</th>
+                <th class="px-4 py-3">เกณฑ์</th>
+                <th class="px-4 py-3">สถานะ</th>
+                <th class="px-4 py-3 text-right">จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="evidenceTableBody" class="divide-y divide-slate-800/80"></tbody>
+          </table>
+        </div>
+
+        <!-- Mobile Stacked Cards -->
+        <div id="evidenceMobileList" class="space-y-3 md:hidden"></div>
+      </section>
+
+      <!-- ==================== TAB 3: INTERACTIVE LINK GRAPH ==================== -->
+      <section id="tab-graph" class="tab-panel hidden w-full space-y-3">
+        <!-- Controls Bar -->
+        <div class="rounded-2xl border border-slate-800 bg-[#0f172a] p-3">
+          <div class="grid grid-cols-1 gap-3 lg:grid-cols-12">
+            <!-- Add Node -->
+            <div class="flex flex-wrap items-center gap-2 lg:col-span-5">
+              <input id="graphNodeLabel" type="text" placeholder="ชื่อโหนด เช่น นาย ก / 081-xxx" class="min-h-[40px] flex-1 min-w-[140px] rounded-xl border border-slate-700 bg-[#070b14] px-3 py-1.5 text-xs text-white focus:border-cyan-400 focus:outline-none" />
+              <select id="graphNodeType" class="min-h-[40px] rounded-xl border border-slate-700 bg-[#070b14] px-2.5 py-1.5 text-xs text-slate-200 focus:border-cyan-400 focus:outline-none">
+                <option value="person">บุคคล</option>
+                <option value="phone">เบอร์โทร</option>
+                <option value="social">โซเชียล</option>
+                <option value="email">อีเมล/LINE</option>
+                <option value="vehicle">ทะเบียนรถ</option>
+                <option value="bank">บัญชีธนาคาร</option>
+                <option value="location">พิกัด/สถานที่</option>
+              </select>
+              <button id="btnGraphAddNode" type="button" class="min-h-[40px] rounded-xl bg-cyan-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-cyan-500">+ โหนด</button>
+            </div>
+
+            <!-- Add Edge -->
+            <div class="flex flex-wrap items-center gap-2 lg:col-span-7">
+              <select id="graphEdgeFrom" class="min-h-[40px] flex-1 min-w-[110px] rounded-xl border border-slate-700 bg-[#070b14] px-2 py-1.5 text-xs text-slate-200"></select>
+              <span class="text-xs text-slate-500">→</span>
+              <select id="graphEdgeTo" class="min-h-[40px] flex-1 min-w-[110px] rounded-xl border border-slate-700 bg-[#070b14] px-2 py-1.5 text-xs text-slate-200"></select>
+              <input id="graphEdgeLabel" type="text" placeholder="ความสัมพันธ์ เช่น ใช้เบอร์, โอนเงิน" class="min-h-[40px] flex-1 min-w-[120px] rounded-xl border border-slate-700 bg-[#070b14] px-2.5 py-1.5 text-xs text-white focus:border-emerald-400 focus:outline-none" />
+              <button id="btnGraphAddEdge" type="button" class="min-h-[40px] rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-500">+ เส้นเชื่อม</button>
+            </div>
+          </div>
+
+          <!-- Utility Buttons -->
+          <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 pt-2.5">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button id="btnGraphImportTab1" type="button" class="min-h-[38px] rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-2.5 py-1 text-xs font-semibold text-cyan-300 hover:bg-cyan-500/20">ดึงข้อมูลจากแท็บ 1</button>
+              <button id="btnGraphAutoLayout" type="button" class="min-h-[38px] rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:bg-slate-700">จัดเรียงอัตโนมัติ</button>
+              <button id="btnGraphResetZoom" type="button" class="min-h-[38px] rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:bg-slate-700">รีเซ็ตซูม</button>
+              <button id="btnGraphDeleteSelected" type="button" class="min-h-[38px] rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-1 text-xs font-semibold text-rose-300 hover:bg-rose-500/20">ลบโหนดที่เลือก</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button id="btnGraphPopout" type="button" class="min-h-[38px] rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-300 hover:bg-amber-500/20">เปิดหน้าต่างภาพ</button>
+              <button id="btnGraphExportPng" type="button" class="min-h-[38px] rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-300 hover:bg-emerald-500/25">ส่งออก .PNG (2x)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Canvas Container -->
+        <div class="graph-canvas-wrap relative w-full overflow-hidden rounded-2xl border border-slate-800 bg-[#070b14]">
+          <canvas id="linkGraphCanvas" class="h-full w-full touch-none cursor-grab active:cursor-grabbing"></canvas>
+          <div class="pointer-events-none absolute bottom-3 left-3 rounded-xl border border-slate-800/90 bg-[#0b1222]/85 px-3 py-1.5 text-[11px] text-slate-300 backdrop-blur">
+            ลากโหนดเพื่อจัดวาง • ลากพื้นหลังเพื่อเลื่อน • เลื่อนลูกกลิ้ง/ถ่าง 2 นิ้วเพื่อซูม
+          </div>
+          <div id="graphSelectedInfo" class="pointer-events-none absolute right-3 top-3 hidden rounded-xl border border-cyan-500/40 bg-[#0b1222]/90 px-3 py-1.5 text-xs font-medium text-cyan-300"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: LOCAL EXIF, SHA-256 & GEO PIVOT ==================== -->
+      <section id="tab-exif" class="tab-panel hidden w-full space-y-4">
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <!-- Left: Local Image Analyzer -->
+          <div class="space-y-4 lg:col-span-7">
+            <div class="rounded-2xl border border-slate-800 bg-[#0f172a] p-4">
+              <div class="mb-3 flex items-center justify-between">
+                <div>
+                  <h2 class="text-sm font-bold text-white">ตรวจวิเคราะห์ภาพ EXIF & SHA-256 ในเครื่อง 100%</h2>
+                  <p class="text-xs text-slate-400">ประมวลผลในเบราว์เซอร์โดยไม่อัปโหลดภาพออกไปยังเซิร์ฟเวอร์ภายนอก</p>
+                </div>
+                <span class="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">OFFLINE SAFE</span>
+              </div>
+
+              <label id="exifDropzone" for="exifFileInput" class="flex min-h-[130px] cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-700 bg-[#070b14]/80 p-5 text-center transition hover:border-cyan-400">
+                <svg class="mb-2 h-8 w-8 text-cyan-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+                <div class="text-xs font-semibold text-slate-200">คลิกเลือกไฟล์ภาพ หรือลากไฟล์มาวางที่นี่</div>
+                <div class="mt-1 text-[11px] text-slate-500">รองรับ JPG/JPEG (อ่านค่า EXIF + GPS เต็มรูปแบบ), PNG, WEBP</div>
+                <input id="exifFileInput" type="file" accept="image/*" class="hidden" />
+              </label>
+
+              <!-- Result Area -->
+              <div id="exifResultBox" class="mt-4 hidden space-y-3">
+                <div class="flex flex-col gap-3 sm:flex-row">
+                  <img id="exifThumb" src="" alt="Preview" class="h-36 w-full rounded-xl border border-slate-700 object-contain bg-black/50 sm:w-44" />
+                  <div class="flex-1 space-y-1.5 text-xs">
+                    <div class="flex justify-between gap-2 border-b border-slate-800 pb-1">
+                      <span class="text-slate-400">ชื่อไฟล์:</span>
+                      <span id="exifFileName" class="truncate font-semibold text-white">-</span>
+                    </div>
+                    <div class="flex justify-between gap-2 border-b border-slate-800 pb-1">
+                      <span class="text-slate-400">ขนาด / ความละเอียด:</span>
+                      <span id="exifFileMeta" class="font-mono-code text-cyan-300">-</span>
+                    </div>
+                    <div class="flex justify-between gap-2 border-b border-slate-800 pb-1">
+                      <span class="text-slate-400">กล้อง / อุปกรณ์:</span>
+                      <span id="exifCamera" class="text-slate-200">-</span>
+                    </div>
+                    <div class="flex justify-between gap-2 border-b border-slate-800 pb-1">
+                      <span class="text-slate-400">วัน-เวลาถ่ายภาพ:</span>
+                      <span id="exifDateOriginal" class="font-mono-code text-slate-200">-</span>
+                    </div>
+                    <div class="flex justify-between gap-2 border-b border-slate-800 pb-1">
+                      <span class="text-slate-400">ซอฟต์แวร์:</span>
+                      <span id="exifSoftware" class="text-slate-200">-</span>
+                    </div>
+                    <div class="flex justify-between gap-2">
+                      <span class="text-slate-400">พิกัด GPS (EXIF):</span>
+                      <span id="exifGps" class="font-mono-code font-semibold text-emerald-300">-</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- SHA-256 Hash -->
+                <div class="rounded-xl border border-slate-800 bg-[#070b14] p-3">
+                  <div class="mb-1 flex items-center justify-between">
+                    <span class="text-[11px] font-semibold text-cyan-300">SHA-256 File Hash (ยืนยันความถูกต้องของหลักฐาน)</span>
+                    <button id="btnCopyHash" type="button" class="rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-2.5 py-1 text-[11px] font-semibold text-cyan-300 hover:bg-cyan-500/20">คัดลอก Hash</button>
+                  </div>
+                  <div id="exifSha256" class="break-all font-mono-code text-[11px] text-slate-300">-</div>
+                </div>
+
+                <button id="btnSaveExifToEvidence" type="button" class="min-h-[44px] w-full rounded-xl bg-gradient-to-r from-cyan-600 to-emerald-600 px-4 py-2 text-xs font-bold text-white hover:from-cyan-500 hover:to-emerald-500">
+                  บันทึกลง Evidence Log (แท็บ 2)
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Geo Pivot & Reverse Image Search -->
+          <div class="space-y-4 lg:col-span-5">
+            <!-- Geo Pivot -->
+            <div class="rounded-2xl border border-slate-800 bg-[#0f172a] p-4">
+              <h2 class="text-sm font-bold text-white">Geo Pivot — ตรวจสอบพิกัดสถานที่</h2>
+              <p class="mt-0.5 text-xs text-slate-400">กรอกพิกัดละติจูด, ลองจิจูด (หรือดึงอัตโนมัติจาก EXIF ภาพ)</p>
+              <div class="mt-3 flex gap-2">
+                <input id="geoCoordsInput" type="text" placeholder="เช่น 16.4322, 102.8236" class="font-mono-code min-h-[44px] flex-1 rounded-xl border border-slate-700 bg-[#070b14] px-3 py-2 text-xs text-cyan-300 focus:border-cyan-400 focus:outline-none" />
+                <button id="btnAddGeoToGraph" type="button" class="min-h-[44px] rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/25">+ ผังเครือข่าย</button>
+              </div>
+              <div id="geoLinksContainer" class="mt-3 grid grid-cols-2 gap-2"></div>
+            </div>
+
+            <!-- Reverse Image Search -->
+            <div class="rounded-2xl border border-slate-800 bg-[#0f172a] p-4">
+              <h2 class="text-sm font-bold text-white">เครื่องมือค้นหาภาพย้อนกลับ (Reverse Image Search)</h2>
+              <p class="mt-0.5 text-xs text-slate-400">ทางลัดเปิดแพลตฟอร์มตรวจต้นตอรูปโปรไฟล์และร่องรอยการตัดต่อ</p>
+              <div class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <a href="https://lens.google.com/" target="_blank" rel="noopener noreferrer" class="flex min-h-[42px] items-center justify-between rounded-xl border border-slate-700 bg-[#0b1222] px-3 py-2 text-xs font-semibold text-slate-200 hover:border-cyan-500/50 hover:text-cyan-300">
+                  <span>Google Lens</span><span class="text-[10px] text-cyan-400">เปิด ↗</span>
+                </a>
+                <a href="https://yandex.com/images/" target="_blank" rel="noopener noreferrer" class="flex min-h-[42px] items-center justify-between rounded-xl border border-slate-700 bg-[#0b1222] px-3 py-2 text-xs font-semibold text-slate-200 hover:border-cyan-500/50 hover:text-cyan-300">
+                  <span>Yandex Images</span><span class="text-[10px] text-emerald-400">แนะนำ ↗</span>
+                </a>
+                <a href="https://tineye.com/" target="_blank" rel="noopener noreferrer" class="flex min-h-[42px] items-center justify-between rounded-xl border border-slate-700 bg-[#0b1222] px-3 py-2 text-xs font-semibold text-slate-200 hover:border-cyan-500/50 hover:text-cyan-300">
+                  <span>TinEye</span><span class="text-[10px] text-cyan-400">เปิด ↗</span>
+                </a>
+                <a href="https://www.bing.com/visualsearch" target="_blank" rel="noopener noreferrer" class="flex min-h-[42px] items-center justify-between rounded-xl border border-slate-700 bg-[#0b1222] px-3 py-2 text-xs font-semibold text-slate-200 hover:border-cyan-500/50 hover:text-cyan-300">
+                  <span>Bing Visual Search</span><span class="text-[10px] text-cyan-400">เปิด ↗</span>
+                </a>
+                <a href="https://29a.ch/photo-forensics/" target="_blank" rel="noopener noreferrer" class="sm:col-span-2 flex min-h-[42px] items-center justify-between rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-200 hover:bg-amber-500/20">
+                  <span>Forensically (ตรวจ ELA / ร่องรอยการตัดต่อภาพ)</span><span class="text-[10px] text-amber-300">เปิด ↗</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ==================== MOBILE FIXED BOTTOM 4-TAB BAR ==================== -->
+    <nav class="fixed bottom-0 left-0 right-0 z-40 grid grid-cols-4 border-t border-slate-800 bg-[#070b14]/95 backdrop-blur-md pb-safe md:hidden">
+      <button data-tab="dorks" class="mobile-tab-btn flex min-h-[58px] flex-col items-center justify-center gap-0.5 text-[10px] font-semibold text-slate-400">
+        <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+        <span>คำค้น</span>
+        <span class="mobile-tab-dot h-1 w-4 rounded-full bg-cyan-400 opacity-0 transition"></span>
+      </button>
+      <button data-tab="evidence" class="mobile-tab-btn flex min-h-[58px] flex-col items-center justify-center gap-0.5 text-[10px] font-semibold text-slate-400">
+        <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+        <span>หลักฐาน</span>
+        <span class="mobile-tab-dot h-1 w-4 rounded-full bg-cyan-400 opacity-0 transition"></span>
+      </button>
+      <button data-tab="graph" class="mobile-tab-btn flex min-h-[58px] flex-col items-center justify-center gap-0.5 text-[10px] font-semibold text-slate-400">
+        <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="12" cy="18" r="3"/><path d="M8.5 7.5l3 8M15.5 7.5l-3 8M9 6h6"/></svg>
+        <span>ผังเครือข่าย</span>
+        <span class="mobile-tab-dot h-1 w-4 rounded-full bg-cyan-400 opacity-0 transition"></span>
+      </button>
+      <button data-tab="exif" class="mobile-tab-btn flex min-h-[58px] flex-col items-center justify-center gap-0.5 text-[10px] font-semibold text-slate-400">
+        <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg>
+        <span>ภาพ/พิกัด</span>
+        <span class="mobile-tab-dot h-1 w-4 rounded-full bg-cyan-400 opacity-0 transition"></span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ==================== MOBILE DRAWER MENU ==================== -->
+  <div id="mobileDrawer" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm md:hidden">
+    <div class="ml-auto flex h-full w-[86%] max-w-[340px] flex-col border-l border-slate-800 bg-[#0b1222] p-4 pt-safe pb-safe overflow-y-auto">
+      <div class="mb-4 flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="text-sm font-bold text-white">เมนูจัดการเคสและระบบ</h3>
+        <button id="btnCloseMobileDrawer" type="button" class="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-800 text-slate-300">✕</button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="mb-1 block text-slate-400">เลือกเคสปัจจุบัน</label>
+          <select id="mobileCaseSelector" class="min-h-[44px] w-full rounded-xl border border-slate-700 bg-[#070b14] px-3 text-white"></select>
+          <div class="mt-2 grid grid-cols-2 gap-2">
+            <button id="btnMobileNewCase" type="button" class="min-h-[44px] rounded-xl border border-cyan-500/40 bg-cyan-500/15 font-semibold text-cyan-300">+ สร้างเคสใหม่</button>
+            <button id="btnMobileDeleteCase" type="button" class="min-h-[44px] rounded-xl border border-rose-500/40 bg-rose-500/15 font-semibold text-rose-300">ลบเคสนี้</button>
+          </div>
+        </div>
+        <div>
+          <label class="mb-1 block text-slate-400">ชื่อผู้ปฏิบัติงาน (แสดงในลายน้ำ)</label>
+          <input id="mobileOperatorInput" type="text" placeholder="ระบุชื่อ/รหัส" class="min-h-[44px] w-full rounded-xl border border-slate-700 bg-[#070b14] px-3 text-emerald-300" />
+        </div>
+        <div class="grid grid-cols-2 gap-2 border-t border-slate-800 pt-3">
+          <button id="btnMobileBackupJson" type="button" class="min-h-[44px] rounded-xl border border-slate-700 bg-slate-800 font-semibold text-slate-200">สำรอง .JSON</button>
+          <button id="btnMobileImportJson" type="button" class="min-h-[44px] rounded-xl border border-slate-700 bg-slate-800 font-semibold text-slate-200">นำเข้า .JSON</button>
+        </div>
+        <div class="grid grid-cols-2 gap-2 border-t border-slate-800 pt-3">
+          <button id="btnMobileOpenPassSettings" type="button" class="min-h-[44px] rounded-xl border border-amber-500/40 bg-amber-500/15 font-semibold text-amber-300">ตั้งค่ารหัสผ่าน</button>
+          <button id="btnMobileOpenPwa" type="button" class="min-h-[44px] rounded-xl border border-emerald-500/40 bg-emerald-500/15 font-semibold text-emerald-300">ติดตั้งแอป (PWA)</button>
+        </div>
+        <button id="btnMobileToggleFullscreen" type="button" class="min-h-[44px] w-full rounded-xl border border-cyan-500/40 bg-cyan-500/10 font-semibold text-cyan-300">สลับโหมดเต็มหน้าจอ (Fullscreen)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PASSCODE SETTINGS MODAL ==================== -->
+  <div id="passSettingsModal" class="fixed inset-0 z-50 hidden items-center justify-center overflow-y-auto bg-black/75 p-4 backdrop-blur-sm">
+    <div class="my-auto w-full max-w-md rounded-2xl border border-slate-800 bg-[#0b1222] p-5 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="text-sm font-bold text-white">ตั้งค่ารหัสผ่านและระบบล็อกอัตโนมัติ</h3>
+        <button id="btnClosePassSettings" type="button" class="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-800 text-slate-300 hover:text-white">✕</button>
+      </div>
+      <div class="mt-4 space-y-3 text-xs">
+        <div>
+          <label class="mb-1 block text-slate-300">รหัสผ่านใหม่ (4–16 ตัวอักษร)</label>
+          <input id="newPinInput" type="password" placeholder="กรอกรหัสผ่านใหม่..." class="min-h-[44px] w-full rounded-xl border border-slate-700 bg-[#070b14] px-3 text-white focus:border-cyan-400 focus:outline-none" />
+        </div>
+        <div>
+          <label class="mb-1 block text-slate-300">ยืนยันรหัสผ่านใหม่</label>
+          <input id="confirmPinInput" type="password" placeholder="กรอกรหัสผ่านอีกครั้ง..." class="min-h-[44px] w-full rounded-xl border border-slate-700 bg-[#070b14] px-3 text-white focus:border-cyan-400 focus:outline-none" />
+        </div>
+        <div class="flex gap-2">
+          <button id="btnSaveNewPin" type="button" class="min-h-[44px] flex-1 rounded-xl bg-cyan-600 font-bold text-white hover:bg-cyan-500">บันทึกรหัสผ่านใหม่</button>
+          <button id="btnResetDefaultPin" type="button" class="min-h-[44px] rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 font-semibold text-rose-300 hover:bg-rose-500/20">รีเซ็ตเป็น 2569</button>
+        </div>
+
+        <div class="rounded-xl border border-slate-800 bg-[#070b14] p-3">
+          <div class="mb-1 flex items-center justify-between">
+            <span class="text-[11px] font-semibold text-amber-300">SHA-256 Hash ปัจจุบัน (สำหรับฝังถาวรในไฟล์ HTML)</span>
+            <button id="btnCopyPinHash" type="button" class="rounded-md bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-300 hover:bg-amber-500/25">คัดลอก</button>
+          </div>
+          <div id="currentPinHashDisplay" class="break-all font-mono-code text-[10px] text-slate-400">-</div>
+        </div>
+
+        <div class="border-t border-slate-800 pt-3">
+          <label class="mb-1 block text-slate-300">ล็อกหน้าจออัตโนมัติเมื่อไม่ได้ใช้งาน (Auto-Lock)</label>
+          <select id="autoLockSelect" class="min-h-[44px] w-full rounded-xl border border-slate-700 bg-[#070b14] px-3 text-white focus:border-cyan-400 focus:outline-none">
+            <option value="0">ปิดใช้งาน</option>
+            <option value="5">5 นาที</option>
+            <option value="15">15 นาที</option>
+            <option value="30">30 นาที</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PWA INSTALL MODAL ==================== -->
+  <div id="pwaModal" class="fixed inset-0 z-50 hidden items-center justify-center overflow-y-auto bg-black/75 p-4 backdrop-blur-sm">
+    <div class="my-auto w-full max-w-lg rounded-2xl border border-slate-800 bg-[#0b1222] p-5 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="text-sm font-bold text-white">ติดตั้งแอปลงมือถือ (PWA — iOS & Android)</h3>
+        <button id="btnClosePwaModal" type="button" class="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-800 text-slate-300 hover:text-white">✕</button>
+      </div>
+
+      <div class="mt-4 space-y-3 text-xs leading-relaxed">
+        <!-- Live Status Badges -->
+        <div class="grid grid-cols-2 gap-2 rounded-xl border border-slate-800 bg-[#070b14] p-3">
+          <div>
+            <div class="text-[10px] text-slate-400">โหมดการทำงาน</div>
+            <div id="pwaModeBadge" class="mt-0.5 font-semibold text-cyan-300">กำลังตรวจสอบ...</div>
+          </div>
+          <div>
+            <div class="text-[10px] text-slate-400">โปรโตคอล</div>
+            <div id="pwaProtoBadge" class="mt-0.5 font-semibold text-emerald-300">กำลังตรวจสอบ...</div>
+          </div>
+        </div>
+
+        <!-- Direct Android Install Button -->
+        <button id="btnDirectPwaInstall" type="button" disabled class="min-h-[46px] w-full rounded-xl bg-gradient-to-r from-emerald-600 to-cyan-600 px-4 py-2.5 text-xs font-bold text-white hover:from-emerald-500 hover:to-cyan-500 disabled:cursor-not-allowed disabled:opacity-45">
+          ติดตั้งแอปทันที (Android / Chrome)
+        </button>
+
+        <!-- Step-by-Step Guides -->
+        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div class="rounded-xl border border-slate-800 bg-[#0f172a] p-3">
+            <div class="font-bold text-cyan-300">สำหรับ iPhone (iOS)</div>
+            <ol class="mt-1.5 list-decimal space-y-1 pl-4 text-[11px] text-slate-300">
+              <li>เปิดลิงก์ HTTPS ผ่านแอป <strong>Safari</strong></li>
+              <li>แตะปุ่ม <strong>แชร์ (Share)</strong> ด้านล่างจอ</li>
+              <li>เลือก <strong>เพิ่มไปยังหน้าจอโฮม</strong> แล้วกดเพิ่ม</li>
+            </ol>
+          </div>
+          <div class="rounded-xl border border-slate-800 bg-[#0f172a] p-3">
+            <div class="font-bold text-emerald-300">สำหรับ Android</div>
+            <ol class="mt-1.5 list-decimal space-y-1 pl-4 text-[11px] text-slate-300">
+              <li>เปิดลิงก์ HTTPS ผ่าน <strong>Chrome</strong></li>
+              <li>กดปุ่ม <strong>ติดตั้งแอปทันที</strong> ด้านบน หรือเมนู <strong>⋮</strong></li>
+              <li>เลือก <strong>ติดตั้งแอป (Install app)</strong></li>
+            </ol>
+          </div>
+        </div>
+
+        <!-- Download Hosting Files -->
+        <div class="rounded-xl border border-slate-800 bg-[#070b14] p-3">
+          <div class="mb-2 text-[11px] font-semibold text-slate-300">ไฟล์สำหรับโฮสต์ขึ้น GitHub Pages / Cloudflare Pages (ทำงานออฟไลน์)</div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btnDownloadManifest" type="button" class="min-h-[42px] rounded-xl border border-cyan-500/40 bg-cyan-500/15 font-semibold text-cyan-300 hover:bg-cyan-500/25">ดาวน์โหลด manifest.json</button>
+            <button id="btnDownloadSw" type="button" class="min-h-[42px] rounded-xl border border-emerald-500/40 bg-emerald-500/15 font-semibold text-emerald-300 hover:bg-emerald-500/25">ดาวน์โหลด sw.js</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CUSTOM DIALOG MODAL (NO ALERT / CONFIRM) ==================== -->
+  <div id="customDialogModal" class="fixed inset-0 z-[110] hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-sm rounded-2xl border border-slate-700 bg-[#0b1222] p-5 shadow-2xl">
+      <h3 id="dialogTitle" class="text-sm font-bold text-white">ยืนยันการดำเนินการ</h3>
+      <p id="dialogMessage" class="mt-2 text-xs text-slate-300"></p>
+      <input id="dialogInput" type="text" class="mt-3 hidden min-h-[42px] w-full rounded-xl border border-slate-700 bg-[#070b14] px-3 text-xs text-white focus:border-cyan-400 focus:outline-none" />
+      <div class="mt-4 flex justify-end gap-2">
+        <button id="dialogBtnCancel" type="button" class="min-h-[40px] rounded-xl border border-slate-700 bg-slate-800 px-4 text-xs font-semibold text-slate-300 hover:bg-slate-700">ยกเลิก</button>
+        <button id="dialogBtnConfirm" type="button" class="min-h-[40px] rounded-xl bg-cyan-600 px-4 text-xs font-bold text-white hover:bg-cyan-500">ยืนยัน</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toastContainer" class="pointer-events-none fixed right-4 top-16 z-[120] flex flex-col gap-2"></div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    // ==================== CONSTANTS & CONFIGURATION ====================
+    const STORAGE_KEY = 'osint_workbench_state_v3';
+    const PIN_HASH_KEY = 'osint_workbench_pin_hash_v3';
+    const AUTOLOCK_KEY = 'osint_workbench_autolock_min_v3';
+    const SESSION_UNLOCK_KEY = 'osint_workbench_unlocked_v3';
+    const DEFAULT_PIN = '2569';
+    // Optional: Paste your custom SHA-256 hash here when self-hosting to override default 2569 for all users
+    const DEFAULT_PASSCODE_HASH = '';
+
+    const THAI_PROVINCES = [
+      'กรุงเทพมหานคร','กระบี่','กาญจนบุรี','กาฬสินธุ์','กำแพงเพชร','ขอนแก่น','จันทบุรี','ฉะเชิงเทรา','ชลบุรี','ชัยนาท',
+      'ชัยภูมิ','ชุมพร','เชียงราย','เชียงใหม่','ตรัง','ตราด','ตาก','นครนายก','นครปฐม','นครพนม',
+      'นครราชสีมา','นครศรีธรรมราช','นครสวรรค์','นนทบุรี','นราธิวาส','น่าน','บึงกาฬ','บุรีรัมย์','ปทุมธานี','ประจวบคีรีขันธ์',
+      'ปราจีนบุรี','ปัตตานี','พระนครศรีอยุธยา','พะเยา','พังงา','พัทลุง','พิจิตร','พิษณุโลก','เพชรบุรี','เพชรบูรณ์',
+      'แพร่','ภูเก็ต','มหาสารคาม','มุกดาหาร','แม่ฮ่องสอน','ยโสธร','ยะลา','ร้อยเอ็ด','ระนอง','ระยอง',
+      'ราชบุรี','ลพบุรี','ลำปาง','ลำพูน','เลย','ศรีสะเกษ','สกลนคร','สงขลา','สตูล','สมุทรปราการ',
+      'สมุทรสงคราม','สมุทรสาคร','สระแก้ว','สระบุรี','สิงห์บุรี','สุโขทัย','สุพรรณบุรี','สุราษฎร์ธานี','สุรินทร์','หนองคาย',
+      'หนองบัวลำภู','อ่างทอง','อำนาจเจริญ','อุดรธานี','อุตรดิตถ์','อุทัยธานี','อุบลราชธานี'
+    ];
+
+    const NODE_TYPES = {
+      person:   { label: 'บุคคล',        color: '#06b6d4' },
+      phone:    { label: 'เบอร์โทร',     color: '#10b981' },
+      social:   { label: 'โซเชียล',      color: '#3b82f6' },
+      email:    { label: 'อีเมล/LINE',   color: '#8b5cf6' },
+      vehicle:  { label: 'ทะเบียนรถ',    color: '#f59e0b' },
+      bank:     { label: 'บัญชีธนาคาร',  color: '#ec4899' },
+      location: { label: 'พิกัด/สถานที่', color: '#ef4444' }
+    };
+
+    // ==================== PURE-JS SHA-256 (WORKS ON FILE://, HTTP, HTTPS) ====================
+    function sha256Bytes(bytes) {
+      const K = [
+        0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+        0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+        0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+        0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+        0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+        0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+        0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+        0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+      ];
+      let H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+      const l = bytes.length;
+      const bitLenHi = Math.floor((l * 8) / 0x100000000);
+      const bitLenLo = (l * 8) >>> 0;
+      const paddedLen = (((l + 9 + 63) >> 6) << 6);
+      const padded = new Uint8Array(paddedLen);
+      padded.set(bytes);
+      padded[l] = 0x80;
+      const dv = new DataView(padded.buffer);
+      dv.setUint32(paddedLen - 8, bitLenHi, false);
+      dv.setUint32(paddedLen - 4, bitLenLo, false);
+
+      const W = new Uint32Array(64);
+      for (let i = 0; i < paddedLen; i += 64) {
+        for (let t = 0; t < 16; t++) W[t] = dv.getUint32(i + t * 4, false);
+        for (let t = 16; t < 64; t++) {
+          const s0 = ((W[t-15] >>> 7) | (W[t-15] << 25)) ^ ((W[t-15] >>> 18) | (W[t-15] << 14)) ^ (W[t-15] >>> 3);
+          const s1 = ((W[t-2] >>> 17) | (W[t-2] << 15)) ^ ((W[t-2] >>> 19) | (W[t-2] << 13)) ^ (W[t-2] >>> 10);
+          W[t] = (W[t-16] + s0 + W[t-7] + s1) >>> 0;
+        }
+        let a=H[0], b=H[1], c=H[2], d=H[3], e=H[4], f=H[5], g=H[6], h=H[7];
+        for (let t = 0; t < 64; t++) {
+          const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+          const ch = (e & f) ^ ((~e) & g);
+          const temp1 = (h + S1 + ch + K[t] + W[t]) >>> 0;
+          const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+          const maj = (a & b) ^ (a & c) ^ (b & c);
+          const temp2 = (S0 + maj) >>> 0;
+          h = g; g = f; f = e; e = (d + temp1) >>> 0;
+          d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;
+        }
+        H[0]=(H[0]+a)>>>0; H[1]=(H[1]+b)>>>0; H[2]=(H[2]+c)>>>0; H[3]=(H[3]+d)>>>0;
+        H[4]=(H[4]+e)>>>0; H[5]=(H[5]+f)>>>0; H[6]=(H[6]+g)>>>0; H[7]=(H[7]+h)>>>0;
+      }
+      return H.map(x => x.toString(16).padStart(8, '0')).join('');
+    }
+
+    function sha256Pure(str) {
+      const encoder = new TextEncoder();
+      return sha256Bytes(encoder.encode(String(str)));
+    }
+
+    async function computeFileSha256(arrayBuffer) {
+      try {
+        if (window.crypto && window.crypto.subtle) {
+          const hashBuf = await window.crypto.subtle.digest('SHA-256', arrayBuffer);
+          return Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+      } catch (e) {}
+      return sha256Bytes(new Uint8Array(arrayBuffer));
+    }
+
+    // ==================== STATE MANAGEMENT ====================
+    let appState = {
+      operatorName: 'Analyst-01',
+      activeCaseId: 'case_default',
+      cases: []
+    };
+
+    let uiState = {
+      activeTab: 'dorks',
+      phoneFullMode: false,
+      deferredPwaPrompt: null,
+      lastExifInfo: null,
+      wrongPinCount: 0,
+      lockoutUntil: 0,
+      lockoutTimer: null,
+      autoLockTimer: null,
+      graph: {
+        zoom: 1,
+        panX: 0,
+        panY: 0,
+        selectedNodeId: null,
+        draggingNodeId: null,
+        isPanning: false,
+        lastPointerX: 0,
+        lastPointerY: 0,
+        pinchDist: 0
+      }
+    };
+
+    function createEmptyCase(name) {
+      return {
+        id: 'case_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        name: name || 'เคสสืบค้นทั่วไป #1',
+        createdAt: formatThaiDateTime(new Date()),
+        selectors: {
+          phone: '', email: '', facebook: '', name: '',
+          line: '', plate: '', province: '', bank: '', extra: '', govOnly: false
+        },
+        checkedDorks: {},
+        customDorks: {},
+        evidence: [],
+        graph: { nodes: [], edges: [] }
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.cases) && parsed.cases.length > 0) {
+            appState = parsed;
+            if (!appState.cases.some(c => c.id === appState.activeCaseId)) {
+              appState.activeCaseId = appState.cases[0].id;
+            }
+            return;
+          }
+        }
+      } catch (e) {}
+      const def = createEmptyCase('เคสสืบค้นหลัก #01');
+      appState = { operatorName: 'Analyst-01', activeCaseId: def.id, cases: [def] };
+      saveState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        showToast('ไม่สามารถบันทึกข้อมูลลง LocalStorage ได้', 'error');
+      }
+    }
+
+    function getCurrentCase() {
+      let c = appState.cases.find(x => x.id === appState.activeCaseId);
+      if (!c) {
+        c = appState.cases[0] || createEmptyCase('เคสสืบค้นหลัก #01');
+        if (appState.cases.length === 0) appState.cases.push(c);
+        appState.activeCaseId = c.id;
+      }
+      return c;
+    }
+
+    // ==================== UTILITIES ====================
+    function formatThaiDateTime(date) {
+      const d = date || new Date();
+      const pad = n => String(n).padStart(2, '0');
+      const day = pad(d.getDate());
+      const month = pad(d.getMonth() + 1);
+      const yearBE = d.getFullYear() + 543;
+      const hh = pad(d.getHours());
+      const mm = pad(d.getMinutes());
+      const ss = pad(d.getSeconds());
+      return `${day}/${month}/${yearBE} ${hh}:${mm}:${ss} น.`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function copyText(text) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        return ok;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function downloadFile(filename, content, mimeType) {
+      const blob = new Blob([content], { type: mimeType || 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function showToast(message, type) {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const colorClass = type === 'error'
+        ? 'border-rose-500/50 bg-rose-950/90 text-rose-200'
+        : type === 'warn'
+        ? 'border-amber-500/50 bg-amber-950/90 text-amber-200'
+        : 'border-cyan-500/50 bg-[#0b1222]/95 text-cyan-200';
+      el.className = `pointer-events-auto rounded-xl border px-4 py-2.5 text-xs font-semibold shadow-xl backdrop-blur ${colorClass}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s';
+        setTimeout(() => el.remove(), 260);
+      }, 2800);
+    }
+
+    function showDialog({ title, message, showInput, defaultValue, onConfirm }) {
+      const modal = document.getElementById('customDialogModal');
+      const input = document.getElementById('dialogInput');
+      document.getElementById('dialogTitle').textContent = title || 'ยืนยัน';
+      document.getElementById('dialogMessage').textContent = message || '';
+      if (showInput) {
+        input.classList.remove('hidden');
+        input.value = defaultValue || '';
+      } else {
+        input.classList.add('hidden');
+      }
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (showInput) setTimeout(() => input.focus(), 50);
+
+      const close = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      };
+      const btnCancel = document.getElementById('dialogBtnCancel');
+      const btnConfirm = document.getElementById('dialogBtnConfirm');
+      const newCancel = btnCancel.cloneNode(true);
+      const newConfirm = btnConfirm.cloneNode(true);
+      btnCancel.parentNode.replaceChild(newCancel, btnCancel);
+      btnConfirm.parentNode.replaceChild(newConfirm, btnConfirm);
+
+      newCancel.addEventListener('click', close);
+      newConfirm.addEventListener('click', () => {
+        const val = showInput ? input.value.trim() : true;
+        close();
+        if (onConfirm) onConfirm(val);
+      });
+    }
+
+    function startClock() {
+      const el = document.getElementById('liveThaiClock');
+      const tick = () => {
+        if (el) el.textContent = formatThaiDateTime(new Date());
+      };
+      tick();
+      setInterval(tick, 1000);
+    }
+
+    // ==================== FEATURE 1: PIN / PASSCODE GATE ====================
+    function getActivePinHash() {
+      const stored = localStorage.getItem(PIN_HASH_KEY);
+      if (stored && stored.length === 64) return stored;
+      if (DEFAULT_PASSCODE_HASH && DEFAULT_PASSCODE_HASH.length === 64) return DEFAULT_PASSCODE_HASH.toLowerCase();
+      return sha256Pure(DEFAULT_PIN);
+    }
+
+    function isUsingDefaultPin() {
+      const stored = localStorage.getItem(PIN_HASH_KEY);
+      return !stored && (!DEFAULT_PASSCODE_HASH || DEFAULT_PASSCODE_HASH.length !== 64);
+    }
+
+    function lockScreen() {
+      sessionStorage.removeItem(SESSION_UNLOCK_KEY);
+      const overlay = document.getElementById('pinGateOverlay');
+      const input = document.getElementById('pinInput');
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+      input.value = '';
+      document.getElementById('defaultPinHint').classList.toggle('hidden', !isUsingDefaultPin());
+      setTimeout(() => input.focus(), 80);
+    }
+
+    function unlockScreen() {
+      sessionStorage.setItem(SESSION_UNLOCK_KEY, '1');
+      uiState.wrongPinCount = 0;
+      const overlay = document.getElementById('pinGateOverlay');
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+      document.getElementById('pinErrorBox').classList.add('hidden');
+      resetAutoLockTimer();
+    }
+
+    function showPinError(msg) {
+      const box = document.getElementById('pinErrorBox');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+    }
+
+    function attemptUnlock() {
+      const now = Date.now();
+      if (uiState.lockoutUntil > now) return;
+      const input = document.getElementById('pinInput');
+      const val = (input.value || '').trim();
+      if (!val) {
+        showPinError('กรุณากรอกรหัสผ่าน');
+        return;
+      }
+      const hashed = sha256Pure(val);
+      if (hashed === getActivePinHash()) {
+        unlockScreen();
+        showToast('ปลดล็อกเข้าสู่ระบบสำเร็จ');
+      } else {
+        uiState.wrongPinCount += 1;
+        input.value = '';
+        if (uiState.wrongPinCount >= 5) {
+          uiState.lockoutUntil = Date.now() + 30000;
+          startLockoutCountdown();
+        } else {
+          const remain = 5 - uiState.wrongPinCount;
+          showPinError(`รหัสผ่านไม่ถูกต้อง (เหลือโอกาสอีก ${remain} ครั้ง)`);
+        }
+      }
+    }
+
+    function startLockoutCountdown() {
+      const btn = document.getElementById('btnUnlockApp');
+      const input = document.getElementById('pinInput');
+      btn.disabled = true;
+      input.disabled = true;
+      if (uiState.lockoutTimer) clearInterval(uiState.lockoutTimer);
+      const update = () => {
+        const sec = Math.ceil((uiState.lockoutUntil - Date.now()) / 1000);
+        if (sec <= 0) {
+          clearInterval(uiState.lockoutTimer);
+          uiState.wrongPinCount = 0;
+          btn.disabled = false;
+          input.disabled = false;
+          document.getElementById('pinErrorBox').classList.add('hidden');
+          input.focus();
+        } else {
+          showPinError(`กรอกรหัสผิดเกินกำหนด ล็อกชั่วคราว ${sec} วินาที`);
+        }
+      };
+      update();
+      uiState.lockoutTimer = setInterval(update, 500);
+    }
+
+    function resetAutoLockTimer() {
+      if (uiState.autoLockTimer) clearTimeout(uiState.autoLockTimer);
+      const mins = parseInt(localStorage.getItem(AUTOLOCK_KEY) || '0', 10);
+      if (mins > 0 && sessionStorage.getItem(SESSION_UNLOCK_KEY) === '1') {
+        uiState.autoLockTimer = setTimeout(() => {
+          lockScreen();
+          showToast(`ล็อกหน้าจออัตโนมัติหลังไม่ใช้งาน ${mins} นาที`, 'warn');
+        }, mins * 60 * 1000);
+      }
+    }
+
+    function initPinGate() {
+      document.getElementById('defaultPinHint').classList.toggle('hidden', !isUsingDefaultPin());
+      if (sessionStorage.getItem(SESSION_UNLOCK_KEY) === '1') {
+        unlockScreen();
+      } else {
+        lockScreen();
+      }
+
+      document.getElementById('btnUnlockApp').addEventListener('click', attemptUnlock);
+      document.getElementById('pinInput').addEventListener('keydown', e => {
+        if (e.key === 'Enter') attemptUnlock();
+      });
+
+      document.getElementById('btnTogglePinVis').addEventListener('click', () => {
+        const inp = document.getElementById('pinInput');
+        inp.type = inp.type === 'password' ? 'text' : 'password';
+      });
+
+      document.querySelectorAll('.pin-key').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (uiState.lockoutUntil > Date.now()) return;
+          const inp = document.getElementById('pinInput');
+          const key = btn.getAttribute('data-key');
+          if (key === 'CLEAR') inp.value = '';
+          else if (key === 'BACK') inp.value = inp.value.slice(0, -1);
+          else if (inp.value.length < 16) inp.value += key;
+        });
+      });
+
+      // Activity listeners for Auto-Lock
+      ['mousemove', 'keydown', 'touchstart', 'click'].forEach(ev => {
+        window.addEventListener(ev, resetAutoLockTimer, { passive: true });
+      });
+    }
+
+    // ==================== FEATURE 2: PWA SUPPORT ====================
+    function generatePwaIconDataUrl(size) {
+      const c = document.createElement('canvas');
+      c.width = size;
+      c.height = size;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#070b14';
+      ctx.fillRect(0, 0, size, size);
+
+      // Subtle radial glow
+      const grad = ctx.createRadialGradient(size/2, size/2, size*0.05, size/2, size/2, size*0.48);
+      grad.addColorStop(0, 'rgba(6, 182, 212, 0.35)');
+      grad.addColorStop(1, 'rgba(7, 11, 20, 0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, size, size);
+
+      // Tactical radar rings
+      ctx.strokeStyle = '#06b6d4';
+      ctx.lineWidth = Math.max(2, size * 0.025);
+      ctx.beginPath();
+      ctx.arc(size/2, size/2, size*0.36, 0, Math.PI*2);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#10b981';
+      ctx.lineWidth = Math.max(1.5, size * 0.015);
+      ctx.beginPath();
+      ctx.arc(size/2, size/2, size*0.21, 0, Math.PI*2);
+      ctx.stroke();
+
+      // Crosshairs
+      ctx.beginPath();
+      ctx.moveTo(size/2, size*0.08); ctx.lineTo(size/2, size*0.92);
+      ctx.moveTo(size*0.08, size/2); ctx.lineTo(size*0.92, size/2);
+      ctx.stroke();
+
+      // Center dot
+      ctx.fillStyle = '#67e8f9';
+      ctx.beginPath();
+      ctx.arc(size/2, size/2, size*0.06, 0, Math.PI*2);
+      ctx.fill();
+
+      return c.toDataURL('image/png');
+    }
+
+    function updatePwaStatusBadges() {
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      const isHttps = window.location.protocol === 'https:';
+      const isLocal = ['localhost', '127.0.0.1'].includes(window.location.hostname) || window.location.protocol === 'file:';
+
+      const modeEl = document.getElementById('pwaModeBadge');
+      const protoEl = document.getElementById('pwaProtoBadge');
+      if (modeEl) {
+        modeEl.textContent = isStandalone ? '✓ ติดตั้งแล้ว (Standalone App)' : 'เบราว์เซอร์ (Browser Mode)';
+        modeEl.className = isStandalone ? 'mt-0.5 font-semibold text-emerald-300' : 'mt-0.5 font-semibold text-cyan-300';
+      }
+      if (protoEl) {
+        protoEl.textContent = isHttps ? '✓ HTTPS (พร้อมติดตั้ง PWA)' : isLocal ? 'Local / File Mode' : 'HTTP (แนะนำ HTTPS)';
+        protoEl.className = isHttps ? 'mt-0.5 font-semibold text-emerald-300' : 'mt-0.5 font-semibold text-amber-300';
+      }
+    }
+
+    function initPwaSupport() {
+      updatePwaStatusBadges();
+      try {
+        const icon192 = generatePwaIconDataUrl(192);
+        const icon512 = generatePwaIconDataUrl(512);
+
+        const linkFav = document.createElement('link');
+        linkFav.rel = 'icon';
+        linkFav.type = 'image/png';
+        linkFav.href = icon192;
+        document.head.appendChild(linkFav);
+
+        const linkApple = document.createElement('link');
+        linkApple.rel = 'apple-touch-icon';
+        linkApple.href = icon192;
+        document.head.appendChild(linkApple);
+
+        const manifestObj = {
+          name: 'OSINT Investigation Workbench',
+          short_name: 'OSINT Workbench',
+          start_url: './index.html',
+          display: 'standalone',
+          background_color: '#070b14',
+          theme_color: '#070b14',
+          icons: [
+            { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+            { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+          ]
+        };
+        const mBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+        const linkMan = document.createElement('link');
+        linkMan.rel = 'manifest';
+        linkMan.href = URL.createObjectURL(mBlob);
+        document.head.appendChild(linkMan);
+      } catch (e) {}
+
+      window.addEventListener('beforeinstallprompt', e => {
+        e.preventDefault();
+        uiState.deferredPwaPrompt = e;
+        const btn = document.getElementById('btnDirectPwaInstall');
+        if (btn) btn.disabled = false;
+      });
+    }
+
+    // ==================== FEATURE 3: TAB 1 — DORK GENERATOR ====================
+    function normalizeThaiPhone(raw) {
+      const digits = String(raw || '').replace(/\D/g, '');
+      if (!digits) return null;
+      let local = digits;
+      if (digits.startsWith('66') && digits.length >= 10) {
+        local = '0' + digits.slice(2);
+      }
+      if (local.length === 10 && local.startsWith('0')) {
+        const d3 = local.slice(0, 3);
+        const m3 = local.slice(3, 6);
+        const l4 = local.slice(6, 10);
+        const intl = '66' + local.slice(1);
+        return {
+          raw: local,
+          compact: [`"${local}"`, `"${d3}-${m3}-${l4}"`, `"+${intl}"`],
+          full: [`"${local}"`, `"${d3}-${m3}-${l4}"`, `"${d3} ${m3} ${l4}"`, `"+${intl}"`, `"${intl}"`]
+        };
+      }
+      return { raw: digits, compact: [`"${digits}"`], full: [`"${digits}"`] };
+    }
+
+    function extractFacebookInfo(raw) {
+      const val = String(raw || '').trim();
+      if (!val) return null;
+      const uidMatch = val.match(/(?:profile\.php\?id=|facebook\.com\/)(\d{8,20})/i) || (/^\d{8,20}$/.test(val) ? [val, val] : null);
+      if (uidMatch) {
+        return { uid: uidMatch[1], username: '', primary: uidMatch[1], url: `https://www.facebook.com/profile.php?id=${uidMatch[1]}` };
+      }
+      let clean = val.replace(/^https?:\/\/(www\.|m\.|web\.)?facebook\.com\//i, '').replace(/^@/, '').split(/[/?#]/)[0];
+      if (!clean) return null;
+      return { uid: '', username: clean, primary: clean, url: `https://www.facebook.com/${clean}` };
+    }
+
+    function countWords(q) {
+      return String(q || '').trim().split(/\s+/).filter(Boolean).length;
+    }
+
+    function buildDorksForCase(c) {
+      const s = c.selectors;
+      const list = [];
+      const phoneObj = normalizeThaiPhone(s.phone);
+      const phoneExpr = phoneObj ? `(${(uiState.phoneFullMode ? phoneObj.full : phoneObj.compact).join(' OR ')})` : '';
+      const email = (s.email || '').trim();
+      const fb = extractFacebookInfo(s.facebook);
+      const name = (s.name || '').trim();
+      const line = (s.line || '').trim();
+      const plate = (s.plate || '').trim();
+      const prov = (s.province || '').trim();
+      const bank = (s.bank || '').trim();
+      const extra = (s.extra || '').trim();
+
+      // Update previews
+      const phPrev = document.getElementById('phoneNormalizedPreview');
+      if (phPrev) phPrev.textContent = phoneObj ? (uiState.phoneFullMode ? phoneObj.full.join(' | ') : phoneObj.compact.join(' | ')) : '';
+
+      const fbPrev = document.getElementById('fbExtractedPreview');
+      if (fbPrev) fbPrev.textContent = fb ? (fb.uid ? `สกัด UID: ${fb.uid}` : `สกัด Username: @${fb.username}`) : '';
+
+      // Render FB Quick Pivots
+      const fbPanel = document.getElementById('fbQuickPivotPanel');
+      const fbBtns = document.getElementById('fbPivotButtons');
+      if (fb) {
+        fbPanel.classList.remove('hidden');
+        document.getElementById('fbPivotMeta').textContent = fb.uid ? `UID: ${fb.uid}` : `@${fb.primary}`;
+        const links = [];
+        if (fb.uid) {
+          links.push({ label: 'Marketplace Profile (UID)', url: `https://www.facebook.com/marketplace/profile/${fb.uid}`, color: 'emerald' });
+        }
+        links.push({ label: 'Facebook Ads Library', url: `https://www.facebook.com/ads/library/?active_status=all&ad_type=all&country=TH&q=${encodeURIComponent(fb.primary)}`, color: 'cyan' });
+        links.push({ label: 'Archive.today', url: `https://archive.today/${encodeURIComponent(fb.url)}`, color: 'amber' });
+        links.push({ label: 'Wayback Machine', url: `https://web.archive.org/web/*/${encodeURIComponent(fb.url)}`, color: 'slate' });
+        fbBtns.innerHTML = links.map(l => `
+          <a href="${l.url}" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-${l.color}-500/40 bg-${l.color}-500/15 px-3 py-1.5 text-xs font-semibold text-${l.color}-200 hover:bg-${l.color}-500/25">
+            <span>${escapeHtml(l.label)}</span><span>↗</span>
+          </a>
+        `).join('');
+      } else {
+        fbPanel.classList.add('hidden');
+      }
+
+      // Phone Dorks
+      if (phoneExpr) {
+        list.push({ id: 'ph_all', cat: 'เบอร์โทรศัพท์', title: 'ค้นหาเบอร์โทรทุกรูปแบบทั่วเว็บ', query: phoneExpr });
+        list.push({ id: 'ph_soc', cat: 'เบอร์โทรศัพท์', title: 'เบอร์โทรบนโซเชียลและเว็บประกาศไทย', query: `${phoneExpr} (site:facebook.com OR site:tiktok.com OR site:instagram.com OR site:pantip.com OR site:kaidee.com)` });
+        list.push({ id: 'ph_line', cat: 'เบอร์โทรศัพท์', title: 'เบอร์โทรที่ผูกกับ LINE / ช่องทางติดต่อ', query: `${phoneExpr} ("LINE" OR "ไลน์" OR "ไอดีไลน์" OR "ติดต่อ")` });
+        list.push({ id: 'ph_doc', cat: 'เบอร์โทรศัพท์', title: 'เบอร์โทรในไฟล์เอกสารสาธารณะ', query: `${phoneExpr} (filetype:pdf OR filetype:xlsx OR filetype:docx OR filetype:csv)` });
+      }
+
+      // Email Dorks
+      if (email) {
+        list.push({ id: 'em_soc', cat: 'อีเมล', title: 'ค้นหาอีเมลบนโซเชียลและแหล่งเก็บโค้ด', query: `"${email}" (site:facebook.com OR site:instagram.com OR site:linkedin.com OR site:github.com OR site:pastebin.com)` });
+        const localPart = email.split('@')[0];
+        if (localPart && localPart.length >= 3) {
+          list.push({ id: 'em_alt', cat: 'อีเมล', title: 'หาอีเมลอื่นของผู้ใช้เดียวกัน', query: `"${localPart}" ("@gmail.com" OR "@hotmail.com" OR "@outlook.com" OR "@yahoo.com") -"${email}"` });
+        }
+        list.push({ id: 'em_doc', cat: 'อีเมล', title: 'อีเมลในเอกสารสาธารณะ', query: `"${email}" (filetype:pdf OR filetype:xlsx OR filetype:docx)` });
+      }
+
+      // Facebook & Cross-Platform Username
+      if (fb) {
+        list.push({ id: 'fb_mentions', cat: 'Facebook', title: 'โพสต์หรือคอมเมนต์ที่กล่าวถึงบัญชีนี้', query: `site:facebook.com "${fb.primary}" -inurl:/watch/` });
+        list.push({ id: 'fb_cross', cat: 'ข้ามแพลตฟอร์ม', title: 'ตามหา Username เดียวกันนอก Facebook', query: `"${fb.primary}" -site:facebook.com (site:tiktok.com OR site:instagram.com OR site:x.com OR site:youtube.com OR site:threads.net)` });
+      }
+
+      // Full Name / Nickname
+      if (name) {
+        const extraPart = extra ? ` "${extra}"` : '';
+        list.push({ id: 'nm_fb', cat: 'ชื่อ-นามสกุล', title: 'ค้นหาโปรไฟล์และโพสต์ Facebook จากชื่อ', query: `site:facebook.com "${name}"${extraPart} -inurl:/public/ -inurl:/watch/` });
+        list.push({ id: 'nm_contact', cat: 'ชื่อ-นามสกุล', title: 'หาเบอร์โทรหรือไลน์ที่เชื่อมกับชื่อนี้', query: `"${name}" ("โทร" OR "เบอร์" OR "ไลน์" OR "LINE" OR "08" OR "09" OR "06")${extraPart}` });
+        list.push({ id: 'nm_doc', cat: 'ชื่อ-นามสกุล', title: 'ค้นหาชื่อในเอกสาร PDF / Excel สาธารณะ', query: `"${name}"${extraPart} (filetype:pdf OR filetype:xlsx OR filetype:docx)` });
+      }
+
+      // LINE ID
+      if (line) {
+        list.push({ id: 'ln_all', cat: 'LINE ID', title: 'ค้นหา LINE ID ข้ามแพลตฟอร์ม', query: `("${line}" OR "line.me/ti/p/~${line.replace(/^@/, '')}") ("LINE" OR "ไลน์" OR "แอดไลน์")` });
+      }
+
+      // License Plate
+      if (plate) {
+        const provPart = prov ? ` "${prov}"` : '';
+        list.push({ id: 'pl_all', cat: 'ป้ายทะเบียนรถ', title: 'ค้นหาป้ายทะเบียนรถและประกาศซื้อขาย/อุบัติเหตุ', query: `"${plate}"${provPart} ("ทะเบียน" OR "รถ" OR "ขาย" OR site:facebook.com OR site:tiktok.com)` });
+      }
+
+      // Bank Account / PromptPay
+      if (bank) {
+        const bankClean = bank.replace(/\D/g, '');
+        const bankExpr = bankClean && bankClean !== bank ? `("${bank}" OR "${bankClean}")` : `"${bank}"`;
+        list.push({ id: 'bk_all', cat: 'บัญชีการเงิน', title: 'ตรวจสอบประวัติเลขบัญชี / พร้อมเพย์ / แบล็กลิสต์', query: `${bankExpr} ("โกง" OR "บัญชี" OR "โอน" OR "พร้อมเพย์" OR site:blacklistseller.com OR site:facebook.com)` });
+      }
+
+      // Thai Gov Docs (.go.th)
+      if (s.govOnly) {
+        const target = name || (phoneObj ? phoneObj.raw : '') || email || plate || bank;
+        if (target) {
+          list.push({ id: 'gov_th', cat: 'เอกสารราชการ', title: 'ค้นหาในเว็บไซต์หน่วยงานราชการ (.go.th)', query: `site:.go.th "${target}"${extra ? ` "${extra}"` : ''}` });
+        }
+      }
+
+      // Cross-Pivot (when 2+ primary selectors filled)
+      const filledTokens = [];
+      if (phoneObj) filledTokens.push(`"${phoneObj.raw}"`);
+      if (name) filledTokens.push(`"${name}"`);
+      if (email) filledTokens.push(`"${email}"`);
+      if (fb) filledTokens.push(`"${fb.primary}"`);
+      if (line) filledTokens.push(`"${line}"`);
+      if (plate) filledTokens.push(`"${plate}"`);
+      if (bank) filledTokens.push(`"${bank}"`);
+
+      if (filledTokens.length >= 2) {
+        list.unshift({
+          id: 'cross_pivot',
+          cat: 'Cross-Pivot ผสม',
+          title: 'เชื่อมโยงตัวระบุหลายจุดพร้อมกัน (OR/AND)',
+          query: `${filledTokens.slice(0, 3).join(' ')}${extra ? ` "${extra}"` : ''}`
+        });
+      }
+
+      return list;
+    }
+
+    function renderTab1() {
+      const c = getCurrentCase();
+      const s = c.selectors;
+      document.getElementById('selPhone').value = s.phone || '';
+      document.getElementById('selEmail').value = s.email || '';
+      document.getElementById('selFacebook').value = s.facebook || '';
+      document.getElementById('selName').value = s.name || '';
+      document.getElementById('selLine').value = s.line || '';
+      document.getElementById('selPlate').value = s.plate || '';
+      document.getElementById('selProvince').value = s.province || '';
+      document.getElementById('selBank').value = s.bank || '';
+      document.getElementById('selExtra').value = s.extra || '';
+      document.getElementById('chkGovOnly').checked = !!s.govOnly;
+      document.getElementById('btnTogglePhoneMode').textContent = uiState.phoneFullMode ? 'เต็มรูปแบบ (5)' : 'กระชับ (3)';
+
+      const dorks = buildDorksForCase(c);
+      document.getElementById('dorkCountBadge').textContent = `${dorks.length} ชุด`;
+      const container = document.getElementById('dorkCardsContainer');
+
+      if (dorks.length === 0) {
+        container.innerHTML = `
+          <div class="col-span-full rounded-2xl border border-dashed border-slate-700 bg-[#0f172a]/50 p-8 text-center">
+            <div class="text-sm font-semibold text-slate-300">ยังไม่มีคำสั่ง Dorks ที่สร้างขึ้น</div>
+            <div class="mt-1 text-xs text-slate-500">กรอกเบอร์โทรศัพท์ไทย อีเมล ลิงก์ Facebook ชื่อ-นามสกุล ป้ายทะเบียน หรือเลขบัญชีด้านบนเพื่อเริ่มต้น</div>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = dorks.map(d => {
+        const currentQuery = c.customDorks[d.id] !== undefined ? c.customDorks[d.id] : d.query;
+        const wc = countWords(currentQuery);
+        const wcClass = wc <= 32 ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300' : 'border-rose-500/50 bg-rose-500/15 text-rose-300';
+        const checked = !!c.checkedDorks[d.id];
+        return `
+          <div class="flex flex-col justify-between rounded-2xl border ${checked ? 'border-emerald-500/45 bg-emerald-950/15' : 'border-slate-800 bg-[#0f172a]'} p-4 shadow-lg">
+            <div>
+              <div class="mb-2 flex items-center justify-between gap-2">
+                <span class="rounded-md border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-[10px] font-bold text-cyan-300">${escapeHtml(d.cat)}</span>
+                <div class="flex items-center gap-2">
+                  <span data-wc-id="${d.id}" class="rounded-md border px-2 py-0.5 font-mono-code text-[10px] font-semibold ${wcClass}">${wc}/32 คำ</span>
+                  <label class="flex cursor-pointer items-center gap-1 text-[11px] text-slate-300">
+                    <input type="checkbox" data-chk-id="${d.id}" ${checked ? 'checked' : ''} class="dork-check h-4 w-4 accent-emerald-500" />
+                    <span>ตรวจแล้ว</span>
+                  </label>
+                </div>
+              </div>
+              <div class="mb-2 text-xs font-bold text-white">${escapeHtml(d.title)}</div>
+              <textarea data-edit-id="${d.id}" rows="3" class="dork-textarea font-mono-code w-full rounded-xl border border-slate-700 bg-[#070b14] p-2.5 text-xs text-cyan-200 focus:border-cyan-400 focus:outline-none">${escapeHtml(currentQuery)}</textarea>
+            </div>
+            <div class="mt-3 flex flex-wrap items-center gap-1.5">
+              <button type="button" data-action="copy" data-id="${d.id}" class="dork-btn min-h-[36px] rounded-lg border border-slate-700 bg-slate-800 px-2.5 text-[11px] font-semibold text-slate-200 hover:bg-slate-700">คัดลอก</button>
+              <button type="button" data-action="google" data-id="${d.id}" class="dork-btn min-h-[36px] rounded-lg bg-cyan-600 px-2.5 text-[11px] font-bold text-white hover:bg-cyan-500">Google</button>
+              <button type="button" data-action="yandex" data-id="${d.id}" class="dork-btn min-h-[36px] rounded-lg border border-rose-500/40 bg-rose-500/15 px-2.5 text-[11px] font-semibold text-rose-200 hover:bg-rose-500/25">Yandex</button>
+              <button type="button" data-action="bing" data-id="${d.id}" class="dork-btn min-h-[36px] rounded-lg border border-blue-500/40 bg-blue-500/15 px-2.5 text-[11px] font-semibold text-blue-200 hover:bg-blue-500/25">Bing</button>
+              <button type="button" data-action="ddg" data-id="${d.id}" class="dork-btn min-h-[36px] rounded-lg border border-amber-500/40 bg-amber-500/15 px-2.5 text-[11px] font-semibold text-amber-200 hover:bg-amber-500/25">DDG</button>
+              <button type="button" data-action="evidence" data-id="${d.id}" data-title="${escapeHtml(d.title)}" class="dork-btn ml-auto min-h-[36px] rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2.5 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/25">+ หลักฐาน</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==================== FEATURE 4: TAB 2 — EVIDENCE LOG ====================
+    function renderTab2() {
+      const c = getCurrentCase();
+      const evList = c.evidence || [];
+      document.getElementById('badgeEvidenceCount').textContent = evList.length;
+
+      // KPIs
+      const highCount = evList.filter(e => ['A', 'B'].includes(e.rel) && ['1', '2'].includes(String(e.acc))).length;
+      const verCount = evList.filter(e => e.status === 'ยืนยันแล้ว').length;
+      const pendCount = evList.filter(e => e.status === 'รอยืนยัน').length;
+      document.getElementById('kpiTotal').textContent = evList.length;
+      document.getElementById('kpiHigh').textContent = highCount;
+      document.getElementById('kpiVerified').textContent = verCount;
+      document.getElementById('kpiPending').textContent = pendCount;
+
+      // Filters
+      const q = (document.getElementById('evSearchInput').value || '').trim().toLowerCase();
+      const fRel = document.getElementById('evFilterRel').value;
+      const fStat = document.getElementById('evFilterStatus').value;
+
+      const filtered = evList.filter(e => {
+        if (q && !(`${e.title} ${e.source} ${e.notes} ${e.category}`).toLowerCase().includes(q)) return false;
+        if (fRel === 'HIGH' && !(['A', 'B'].includes(e.rel) && ['1', '2'].includes(String(e.acc)))) return false;
+        if (fRel && fRel !== 'HIGH' && e.rel !== fRel) return false;
+        if (fStat && e.status !== fStat) return false;
+        return true;
+      });
+
+      const tbody = document.getElementById('evidenceTableBody');
+      const mobileList = document.getElementById('evidenceMobileList');
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center text-slate-500">ยังไม่มีรายการหลักฐานที่ตรงกับเงื่อนไข</td></tr>`;
+        mobileList.innerHTML = `<div class="rounded-2xl border border-dashed border-slate-700 p-6 text-center text-xs text-slate-500">ยังไม่มีรายการหลักฐาน</div>`;
+        return;
+      }
+
+      const statusBadge = st => {
+        if (st === 'ยืนยันแล้ว') return 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300';
+        if (st === 'ขัดแย้ง/ข้อมูลลวง') return 'border-rose-500/40 bg-rose-500/15 text-rose-300';
+        return 'border-amber-500/40 bg-amber-500/15 text-amber-300';
+      };
+
+      tbody.innerHTML = filtered.map(e => {
+        const isUrl = /^https?:\/\//i.test(e.source || '');
+        return `
+          <tr class="hover:bg-slate-800/35">
+            <td class="whitespace-nowrap px-4 py-3 font-mono-code text-[11px] text-slate-400">${escapeHtml(e.timestamp)}</td>
+            <td class="px-4 py-3">
+              <div class="font-semibold text-white">${escapeHtml(e.title)}</div>
+              ${e.notes ? `<div class="mt-0.5 text-[11px] text-slate-400">${escapeHtml(e.notes)}</div>` : ''}
+              ${e.source ? `<div class="mt-0.5 truncate max-w-md font-mono-code text-[10px] text-cyan-400">${escapeHtml(e.source)}</div>` : ''}
+            </td>
+            <td class="whitespace-nowrap px-4 py-3 text-slate-300">${escapeHtml(e.category)}</td>
+            <td class="whitespace-nowrap px-4 py-3"><span class="rounded-md border border-cyan-500/40 bg-cyan-500/15 px-2 py-0.5 font-mono-code font-bold text-cyan-300">${escapeHtml(e.rel)}${escapeHtml(e.acc)}</span></td>
+            <td class="whitespace-nowrap px-4 py-3"><span class="rounded-md border px-2 py-0.5 text-[11px] font-semibold ${statusBadge(e.status)}">${escapeHtml(e.status)}</span></td>
+            <td class="whitespace-nowrap px-4 py-3 text-right">
+              <div class="inline-flex gap-1.5">
+                ${isUrl ? `<a href="${escapeHtml(e.source)}" target="_blank" rel="noopener noreferrer" class="rounded-lg border border-cyan-500/35 bg-cyan-500/10 px-2 py-1 text-[11px] text-cyan-300 hover:bg-cyan-500/20">เปิดลิงก์</a>` : ''}
+                <button type="button" data-ev-act="graph" data-id="${e.id}" class="ev-act-btn rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2 py-1 text-[11px] text-emerald-300 hover:bg-emerald-500/20">+ ผัง</button>
+                <button type="button" data-ev-act="edit" data-id="${e.id}" class="ev-act-btn rounded-lg border border-amber-500/35 bg-amber-500/10 px-2 py-1 text-[11px] text-amber-300 hover:bg-amber-500/20">แก้</button>
+                <button type="button" data-ev-act="del" data-id="${e.id}" class="ev-act-btn rounded-lg border border-rose-500/35 bg-rose-500/10 px-2 py-1 text-[11px] text-rose-300 hover:bg-rose-500/20">ลบ</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      mobileList.innerHTML = filtered.map(e => {
+        const isUrl = /^https?:\/\//i.test(e.source || '');
+        return `
+          <div class="rounded-2xl border border-slate-800 bg-[#0f172a] p-3.5 text-xs">
+            <div class="flex items-center justify-between gap-2">
+              <span class="rounded-md border border-cyan-500/40 bg-cyan-500/15 px-2 py-0.5 font-mono-code font-bold text-cyan-300">${escapeHtml(e.rel)}${escapeHtml(e.acc)}</span>
+              <span class="rounded-md border px-2 py-0.5 text-[10px] font-semibold ${statusBadge(e.status)}">${escapeHtml(e.status)}</span>
+            </div>
+            <div class="mt-2 font-bold text-white">${escapeHtml(e.title)}</div>
+            <div class="mt-0.5 text-[11px] text-slate-400">${escapeHtml(e.category)} • ${escapeHtml(e.timestamp)}</div>
+            ${e.notes ? `<div class="mt-1.5 text-[11px] text-slate-300">${escapeHtml(e.notes)}</div>` : ''}
+            <div class="mt-3 flex flex-wrap gap-1.5">
+              ${isUrl ? `<a href="${escapeHtml(e.source)}" target="_blank" rel="noopener noreferrer" class="min-h-[36px] inline-flex items-center rounded-lg border border-cyan-500/35 bg-cyan-500/10 px-3 text-[11px] text-cyan-300">เปิดลิงก์</a>` : ''}
+              <button type="button" data-ev-act="graph" data-id="${e.id}" class="ev-act-btn min-h-[36px] rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-3 text-[11px] text-emerald-300">+ ผัง</button>
+              <button type="button" data-ev-act="edit" data-id="${e.id}" class="ev-act-btn min-h-[36px] rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 text-[11px] text-amber-300">แก้ไข</button>
+              <button type="button" data-ev-act="del" data-id="${e.id}" class="ev-act-btn min-h-[36px] rounded-lg border border-rose-500/35 bg-rose-500/10 px-3 text-[11px] text-rose-300">ลบ</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==================== FEATURE 5: TAB 3 — INTERACTIVE LINK GRAPH ====================
+    function addNodeToGraph(label, type) {
+      const c = getCurrentCase();
+      const exists = c.graph.nodes.find(n => n.label.toLowerCase() === label.toLowerCase());
+      if (exists) return exists;
+      const angle = c.graph.nodes.length * 0.9;
+      const radius = 120 + (c.graph.nodes.length % 3) * 45;
+      const node = {
+        id: 'n_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+        label: label,
+        type: NODE_TYPES[type] ? type : 'person',
+        x: Math.cos(angle) * radius,
+        y: Math.sin(angle) * radius
+      };
+      c.graph.nodes.push(node);
+      return node;
+    }
+
+    function autoLayoutGraph() {
+      const c = getCurrentCase();
+      const nodes = c.graph.nodes;
+      if (nodes.length === 0) return;
+      const r = Math.max(120, nodes.length * 26);
+      nodes.forEach((n, idx) => {
+        if (idx === 0 && nodes.length > 2) {
+          n.x = 0; n.y = 0;
+        } else {
+          const a = ((idx - (nodes.length > 2 ? 1 : 0)) / Math.max(1, nodes.length - (nodes.length > 2 ? 1 : 0))) * Math.PI * 2;
+          n.x = Math.cos(a) * r;
+          n.y = Math.sin(a) * r;
+        }
+      });
+      uiState.graph.panX = 0;
+      uiState.graph.panY = 0;
+      uiState.graph.zoom = 1;
+    }
+
+    function renderTab3() {
+      const c = getCurrentCase();
+      document.getElementById('badgeGraphCount').textContent = c.graph.nodes.length;
+      const fromSel = document.getElementById('graphEdgeFrom');
+      const toSel = document.getElementById('graphEdgeTo');
+      const opts = c.graph.nodes.map(n => `<option value="${n.id}">${escapeHtml(n.label)}</option>`).join('');
+      fromSel.innerHTML = opts || '<option value="">-- ไม่มีโหนด --</option>';
+      toSel.innerHTML = opts || '<option value="">-- ไม่มีโหนด --</option>';
+      if (c.graph.nodes.length >= 2) toSel.selectedIndex = 1;
+      drawGraphCanvas();
+    }
+
+    function drawGraphToContext(ctx, width, height, dpr, includeWatermark) {
+      const c = getCurrentCase();
+      ctx.save();
+      ctx.scale(dpr, dpr);
+
+      // Background
+      ctx.fillStyle = '#070b14';
+      ctx.fillRect(0, 0, width, height);
+
+      // Subtle grid
+      ctx.strokeStyle = 'rgba(30, 41, 59, 0.45)';
+      ctx.lineWidth = 1;
+      const step = 32;
+      for (let x = 0; x < width; x += step) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke();
+      }
+      for (let y = 0; y < height; y += step) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
+      }
+
+      // World transform
+      ctx.save();
+      ctx.translate(width / 2 + uiState.graph.panX, height / 2 + uiState.graph.panY);
+      ctx.scale(uiState.graph.zoom, uiState.graph.zoom);
+
+      // Edges
+      c.graph.edges.forEach(edge => {
+        const n1 = c.graph.nodes.find(n => n.id === edge.from);
+        const n2 = c.graph.nodes.find(n => n.id === edge.to);
+        if (!n1 || !n2) return;
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(n1.x, n1.y);
+        ctx.lineTo(n2.x, n2.y);
+        ctx.stroke();
+
+        if (edge.label) {
+          const mx = (n1.x + n2.x) / 2;
+          const my = (n1.y + n2.y) / 2;
+          ctx.font = '11px "Noto Sans Thai", sans-serif';
+          const tw = ctx.measureText(edge.label).width;
+          ctx.fillStyle = '#0b1222';
+          ctx.fillRect(mx - tw / 2 - 5, my - 9, tw + 10, 18);
+          ctx.fillStyle = '#94a3b8';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(edge.label, mx, my);
+        }
+      });
+
+      // Nodes
+      c.graph.nodes.forEach(n => {
+        const meta = NODE_TYPES[n.type] || NODE_TYPES.person;
+        const isSel = uiState.graph.selectedNodeId === n.id;
+
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, isSel ? 24 : 20, 0, Math.PI * 2);
+        ctx.fillStyle = '#0f172a';
+        ctx.fill();
+        ctx.lineWidth = isSel ? 3.5 : 2.5;
+        ctx.strokeStyle = isSel ? '#ffffff' : meta.color;
+        ctx.stroke();
+
+        // Inner dot
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, 7, 0, Math.PI * 2);
+        ctx.fillStyle = meta.color;
+        ctx.fill();
+
+        // Label
+        ctx.font = '600 12px "Noto Sans Thai", sans-serif';
+        ctx.fillStyle = '#f8fafc';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillText(n.label, n.x, n.y + 26);
+
+        ctx.font = '10px "Noto Sans Thai", sans-serif';
+        ctx.fillStyle = meta.color;
+        ctx.fillText(meta.label, n.x, n.y + 42);
+      });
+
+      ctx.restore();
+
+      if (includeWatermark) {
+        // Legend & Watermark
+        ctx.fillStyle = 'rgba(11, 18, 34, 0.9)';
+        ctx.fillRect(16, 16, 360, 56);
+        ctx.strokeStyle = '#1e293b';
+        ctx.strokeRect(16, 16, 360, 56);
+        ctx.fillStyle = '#22d3ee';
+        ctx.font = 'bold 13px "Noto Sans Thai", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.fillText(`OSINT LINK CHART — ${c.name}`, 28, 26);
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '11px "Noto Sans Thai", sans-serif';
+        ctx.fillText(`ผู้ปฏิบัติงาน: ${appState.operatorName || '-'} | ${formatThaiDateTime(new Date())}`, 28, 48);
+      }
+
+      ctx.restore();
+    }
+
+    function drawGraphCanvas() {
+      const canvas = document.getElementById('linkGraphCanvas');
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      const ctx = canvas.getContext('2d');
+      drawGraphToContext(ctx, rect.width, rect.height, dpr, false);
+    }
+
+    function screenToWorld(canvas, clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      const sx = clientX - rect.left;
+      const sy = clientY - rect.top;
+      return {
+        x: (sx - rect.width / 2 - uiState.graph.panX) / uiState.graph.zoom,
+        y: (sy - rect.height / 2 - uiState.graph.panY) / uiState.graph.zoom
+      };
+    }
+
+    function findNodeAt(wx, wy) {
+      const c = getCurrentCase();
+      for (let i = c.graph.nodes.length - 1; i >= 0; i--) {
+        const n = c.graph.nodes[i];
+        const dx = wx - n.x;
+        const dy = wy - n.y;
+        if (dx * dx + dy * dy <= 26 * 26) return n;
+      }
+      return null;
+    }
+
+    // ==================== FEATURE 6: TAB 4 — LOCAL EXIF & GEO PIVOT ====================
+    function parseJpegExif(arrayBuffer) {
+      const res = { make: '', model: '', dateOriginal: '', software: '', gpsLat: null, gpsLng: null };
+      try {
+        const view = new DataView(arrayBuffer);
+        if (view.byteLength < 12 || view.getUint16(0, false) !== 0xFFD8) return res;
+        let offset = 2;
+        while (offset < view.byteLength - 4) {
+          const marker = view.getUint16(offset, false);
+          offset += 2;
+          if (marker === 0xFFE1) {
+            const len = view.getUint16(offset, false);
+            if (view.getUint32(offset + 2, false) === 0x45786966) {
+              const tiffStart = offset + 8;
+              const little = view.getUint16(tiffStart, false) === 0x4949;
+              const firstIfd = view.getUint32(tiffStart + 4, little);
+              const readAscii = (off, count) => {
+                let s = '';
+                for (let i = 0; i < count - 1; i++) {
+                  const ch = view.getUint8(off + i);
+                  if (ch === 0) break;
+                  s += String.fromCharCode(ch);
+                }
+                return s.trim();
+              };
+              const readRational = off => {
+                const num = view.getUint32(off, little);
+                const den = view.getUint32(off + 4, little);
+                return den ? num / den : 0;
+              };
+              const parseIfd = (ifdOff, cb) => {
+                if (!ifdOff || tiffStart + ifdOff + 2 > view.byteLength) return;
+                const entries = view.getUint16(tiffStart + ifdOff, little);
+                for (let i = 0; i < entries; i++) {
+                  const eOff = tiffStart + ifdOff + 2 + i * 12;
+                  if (eOff + 12 > view.byteLength) break;
+                  const tag = view.getUint16(eOff, little);
+                  const type = view.getUint16(eOff + 2, little);
+                  const count = view.getUint32(eOff + 4, little);
+                  const valOff = (type === 2 && count > 4) || (type === 5) ? tiffStart + view.getUint32(eOff + 8, little) : eOff + 8;
+                  cb(tag, type, count, valOff, eOff);
+                }
+              };
+
+              let exifIfdOff = 0, gpsIfdOff = 0;
+              parseIfd(firstIfd, (tag, type, count, valOff, eOff) => {
+                if (tag === 0x010F && type === 2) res.make = readAscii(valOff, count);
+                if (tag === 0x0110 && type === 2) res.model = readAscii(valOff, count);
+                if (tag === 0x0131 && type === 2) res.software = readAscii(valOff, count);
+                if (tag === 0x8769) exifIfdOff = view.getUint32(eOff + 8, little);
+                if (tag === 0x8825) gpsIfdOff = view.getUint32(eOff + 8, little);
+              });
+
+              if (exifIfdOff) {
+                parseIfd(exifIfdOff, (tag, type, count, valOff) => {
+                  if (tag === 0x9003 && type === 2) res.dateOriginal = readAscii(valOff, count);
+                });
+              }
+
+              if (gpsIfdOff) {
+                let latRef = 'N', lngRef = 'E', latArr = null, lngArr = null;
+                parseIfd(gpsIfdOff, (tag, type, count, valOff) => {
+                  if (tag === 0x0001 && type === 2) latRef = readAscii(valOff, count) || 'N';
+                  if (tag === 0x0003 && type === 2) lngRef = readAscii(valOff, count) || 'E';
+                  if (tag === 0x0002 && type === 5 && count === 3) {
+                    latArr = [readRational(valOff), readRational(valOff + 8), readRational(valOff + 16)];
+                  }
+                  if (tag === 0x0004 && type === 5 && count === 3) {
+                    lngArr = [readRational(valOff), readRational(valOff + 8), readRational(valOff + 16)];
+                  }
+                });
+                if (latArr && lngArr) {
+                  let lat = latArr[0] + latArr[1] / 60 + latArr[2] / 3600;
+                  let lng = lngArr[0] + lngArr[1] / 60 + lngArr[2] / 3600;
+                  if (latRef === 'S') lat = -lat;
+                  if (lngRef === 'W') lng = -lng;
+                  if (!isNaN(lat) && !isNaN(lng)) {
+                    res.gpsLat = lat;
+                    res.gpsLng = lng;
+                  }
+                }
+              }
+            }
+            break;
+          } else if ((marker & 0xFF00) !== 0xFF00) {
+            break;
+          } else {
+            offset += view.getUint16(offset, false);
+          }
+        }
+      } catch (e) {}
+      return res;
+    }
+
+    async function handleImageFile(file) {
+      if (!file) return;
+      const buf = await file.arrayBuffer();
+      const sha256 = await computeFileSha256(buf);
+      const exif = parseJpegExif(buf);
+      const imgUrl = URL.createObjectURL(file);
+
+      const thumb = document.getElementById('exifThumb');
+      thumb.src = imgUrl;
+      thumb.onload = () => {
+        const sizeKb = (file.size / 1024).toFixed(1);
+        document.getElementById('exifFileMeta').textContent = `${sizeKb} KB • ${thumb.naturalWidth}×${thumb.naturalHeight} px`;
+      };
+
+      const cameraStr = [exif.make, exif.model].filter(Boolean).join(' ') || 'ไม่พบข้อมูล EXIF กล้อง';
+      const gpsStr = (exif.gpsLat !== null && exif.gpsLng !== null)
+        ? `${exif.gpsLat.toFixed(6)}, ${exif.gpsLng.toFixed(6)}`
+        : '';
+
+      document.getElementById('exifFileName').textContent = file.name;
+      document.getElementById('exifCamera').textContent = cameraStr;
+      document.getElementById('exifDateOriginal').textContent = exif.dateOriginal || 'ไม่พบข้อมูล';
+      document.getElementById('exifSoftware').textContent = exif.software || 'ไม่พบข้อมูล';
+      document.getElementById('exifGps').textContent = gpsStr || 'ไม่พบพิกัด GPS ในไฟล์';
+      document.getElementById('exifSha256').textContent = sha256;
+      document.getElementById('exifResultBox').classList.remove('hidden');
+
+      uiState.lastExifInfo = {
+        fileName: file.name,
+        sha256,
+        camera: cameraStr,
+        dateOriginal: exif.dateOriginal,
+        software: exif.software,
+        gps: gpsStr
+      };
+
+      if (gpsStr) {
+        document.getElementById('geoCoordsInput').value = gpsStr;
+        renderGeoLinks();
+        showToast('พบพิกัด GPS ในภาพและส่งเข้า Geo Pivot แล้ว');
+      } else {
+        showToast('วิเคราะห์ภาพและคำนวณ SHA-256 สำเร็จ');
+      }
+    }
+
+    function renderGeoLinks() {
+      const raw = (document.getElementById('geoCoordsInput').value || '').trim();
+      const container = document.getElementById('geoLinksContainer');
+      const m = raw.match(/(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)/);
+      if (!m) {
+        container.innerHTML = `<div class="col-span-2 rounded-xl border border-dashed border-slate-800 p-3 text-center text-[11px] text-slate-500">กรอกพิกัด เช่น 16.4322, 102.8236 เพื่อสร้างลิงก์แผนที่</div>`;
+        return;
+      }
+      const lat = m[1], lng = m[2];
+      const links = [
+        { name: 'Google Maps', url: `https://www.google.com/maps?q=${lat},${lng}` },
+        { name: 'Google Street View', url: `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat},${lng}` },
+        { name: 'OpenStreetMap', url: `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=17/${lat}/${lng}` },
+        { name: 'Bing Maps', url: `https://www.bing.com/maps?cp=${lat}~${lng}&lvl=16` },
+        { name: 'Yandex Maps', url: `https://yandex.com/maps/?ll=${lng}%2C${lat}&z=16&pt=${lng},${lat}` },
+        { name: 'SunCalc (เงาแดด)', url: `https://www.suncalc.org/#/${lat},${lng},16` }
+      ];
+      container.innerHTML = links.map(l => `
+        <a href="${l.url}" target="_blank" rel="noopener noreferrer" class="flex min-h-[40px] items-center justify-between rounded-xl border border-slate-700 bg-[#0b1222] px-3 py-2 text-xs font-semibold text-cyan-200 hover:border-cyan-400 hover:bg-slate-800">
+          <span>${l.name}</span><span>↗</span>
+        </a>
+      `).join('');
+    }
+
+    // ==================== HEADER & CASE SYNC ====================
+    function renderHeader() {
+      const opts = appState.cases.map(c => `<option value="${c.id}" ${c.id === appState.activeCaseId ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('');
+      document.getElementById('caseSelector').innerHTML = opts;
+      document.getElementById('mobileCaseSelector').innerHTML = opts;
+      document.getElementById('operatorNameInput').value = appState.operatorName || '';
+      document.getElementById('mobileOperatorInput').value = appState.operatorName || '';
+    }
+
+    function switchMainTab(tab) {
+      uiState.activeTab = tab;
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      const activePanel = document.getElementById(`tab-${tab}`);
+      if (activePanel) activePanel.classList.remove('hidden');
+
+      document.querySelectorAll('.main-tab-btn').forEach(btn => {
+        btn.classList.toggle('nav-tab-active', btn.getAttribute('data-tab') === tab);
+      });
+      document.querySelectorAll('.mobile-tab-btn').forEach(btn => {
+        btn.classList.toggle('mobile-tab-active', btn.getAttribute('data-tab') === tab);
+      });
+
+      if (tab === 'graph') {
+        setTimeout(() => drawGraphCanvas(), 30);
+      }
+    }
+
+    function renderAll() {
+      renderHeader();
+      renderTab1();
+      renderTab2();
+      renderTab3();
+      renderGeoLinks();
+    }
+
+    // ==================== EVENT LISTENERS ====================
+    function initEvents() {
+      // Populate 77 Thai Provinces
+      const provSel = document.getElementById('selProvince');
+      THAI_PROVINCES.forEach(p => {
+        const o = document.createElement('option');
+        o.value = p;
+        o.textContent = p;
+        provSel.appendChild(o);
+      });
+
+      // Tab Switching
+      document.querySelectorAll('.main-tab-btn, .mobile-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchMainTab(btn.getAttribute('data-tab')));
+      });
+
+      // Case Controls
+      const handleSwitchCase = id => {
+        appState.activeCaseId = id;
+        saveState();
+        renderAll();
+      };
+      document.getElementById('caseSelector').addEventListener('change', e => handleSwitchCase(e.target.value));
+      document.getElementById('mobileCaseSelector').addEventListener('change', e => handleSwitchCase(e.target.value));
+
+      const handleNewCase = () => {
+        showDialog({
+          title: 'สร้างเคสสืบค้นใหม่',
+          message: 'ระบุชื่อเคสหรือรหัสอ้างอิง:',
+          showInput: true,
+          defaultValue: `เคสสืบค้น #${appState.cases.length + 1}`,
+          onConfirm: val => {
+            if (!val) return;
+            const nc = createEmptyCase(val);
+            appState.cases.push(nc);
+            appState.activeCaseId = nc.id;
+            saveState();
+            renderAll();
+            showToast(`สร้างเคส "${val}" แล้ว`);
+          }
+        });
+      };
+      document.getElementById('btnNewCase').addEventListener('click', handleNewCase);
+      document.getElementById('btnMobileNewCase').addEventListener('click', () => { closeMobileDrawer(); handleNewCase(); });
+
+      const handleDeleteCase = () => {
+        if (appState.cases.length <= 1) {
+          showToast('ไม่สามารถลบเคสสุดท้ายได้', 'warn');
+          return;
+        }
+        const cur = getCurrentCase();
+        showDialog({
+          title: 'ยืนยันการลบเคส',
+          message: `ต้องการลบเคส "${cur.name}" และข้อมูลทั้งหมดในเคสนี้หรือไม่?`,
+          onConfirm: () => {
+            appState.cases = appState.cases.filter(c => c.id !== cur.id);
+            appState.activeCaseId = appState.cases[0].id;
+            saveState();
+            renderAll();
+            showToast('ลบเคสเรียบร้อยแล้ว');
+          }
+        });
+      };
+      document.getElementById('btnDeleteCase').addEventListener('click', handleDeleteCase);
+      document.getElementById('btnMobileDeleteCase').addEventListener('click', () => { closeMobileDrawer(); handleDeleteCase(); });
+
+      // Operator Name
+      const syncOperator = val => {
+        appState.operatorName = val;
+        document.getElementById('operatorNameInput').value = val;
+        document.getElementById('mobileOperatorInput').value = val;
+        saveState();
+      };
+      document.getElementById('operatorNameInput').addEventListener('input', e => syncOperator(e.target.value));
+      document.getElementById('mobileOperatorInput').addEventListener('input', e => syncOperator(e.target.value));
+
+      // Backup & Import JSON
+      const doBackup = () => {
+        const payload = {
+          exportedAt: formatThaiDateTime(new Date()),
+          operator: appState.operatorName,
+          state: appState
+        };
+        downloadFile(`osint_backup_${Date.now()}.json`, JSON.stringify(payload, null, 2), 'application/json');
+        showToast('ดาวน์โหลดไฟล์สำรอง .JSON แล้ว');
+      };
+      document.getElementById('btnBackupJson').addEventListener('click', doBackup);
+      document.getElementById('btnMobileBackupJson').addEventListener('click', () => { closeMobileDrawer(); doBackup(); });
+
+      const triggerImport = () => document.getElementById('jsonImportInput').click();
+      document.getElementById('btnImportJson').addEventListener('click', triggerImport);
+      document.getElementById('btnMobileImportJson').addEventListener('click', () => { closeMobileDrawer(); triggerImport(); });
+
+      document.getElementById('jsonImportInput').addEventListener('change', e => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            const st = parsed.state || parsed;
+            if (!st || !Array.isArray(st.cases) || st.cases.length === 0) throw new Error('Invalid');
+            appState = st;
+            saveState();
+            renderAll();
+            showToast('นำเข้าข้อมูลเคสจากไฟล์ .JSON สำเร็จ');
+          } catch (err) {
+            showToast('ไฟล์ .JSON ไม่ถูกต้อง', 'error');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      // Fullscreen Toggle
+      const toggleFullscreen = () => {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        } else {
+          document.exitFullscreen().catch(() => {});
+        }
+      };
+      document.getElementById('btnToggleFullscreen').addEventListener('click', toggleFullscreen);
+      document.getElementById('btnMobileToggleFullscreen').addEventListener('click', () => { closeMobileDrawer(); toggleFullscreen(); });
+      document.addEventListener('fullscreenchange', () => {
+        document.getElementById('btnToggleFullscreen').textContent = document.fullscreenElement ? 'ออกจากเต็มจอ' : 'เต็มหน้าจอ';
+      });
+
+      // Lock Screen Buttons
+      document.getElementById('btnLockNow').addEventListener('click', lockScreen);
+      document.getElementById('btnMobileLockNow').addEventListener('click', lockScreen);
+
+      // Mobile Drawer
+      const drawer = document.getElementById('mobileDrawer');
+      const closeMobileDrawer = () => drawer.classList.add('hidden');
+      document.getElementById('btnOpenMobileDrawer').addEventListener('click', () => drawer.classList.remove('hidden'));
+      document.getElementById('btnCloseMobileDrawer').addEventListener('click', closeMobileDrawer);
+      drawer.addEventListener('click', e => { if (e.target === drawer) closeMobileDrawer(); });
+
+      // Passcode Settings Modal
+      const passModal = document.getElementById('passSettingsModal');
+      const openPassModal = () => {
+        document.getElementById('currentPinHashDisplay').textContent = getActivePinHash();
+        document.getElementById('autoLockSelect').value = localStorage.getItem(AUTOLOCK_KEY) || '0';
+        document.getElementById('newPinInput').value = '';
+        document.getElementById('confirmPinInput').value = '';
+        passModal.classList.remove('hidden');
+        passModal.classList.add('flex');
+      };
+      const closePassModal = () => {
+        passModal.classList.add('hidden');
+        passModal.classList.remove('flex');
+      };
+      document.getElementById('btnOpenPassSettings').addEventListener('click', openPassModal);
+      document.getElementById('btnMobileOpenPassSettings').addEventListener('click', () => { closeMobileDrawer(); openPassModal(); });
+      document.getElementById('btnClosePassSettings').addEventListener('click', closePassModal);
+
+      document.getElementById('btnSaveNewPin').addEventListener('click', () => {
+        const p1 = (document.getElementById('newPinInput').value || '').trim();
+        const p2 = (document.getElementById('confirmPinInput').value || '').trim();
+        if (p1.length < 4 || p1.length > 16) { showToast('รหัสผ่านต้องมีความยาว 4–16 ตัวอักษร', 'warn'); return; }
+        if (p1 !== p2) { showToast('รหัสผ่านทั้งสองช่องไม่ตรงกัน', 'error'); return; }
+        const h = sha256Pure(p1);
+        localStorage.setItem(PIN_HASH_KEY, h);
+        document.getElementById('currentPinHashDisplay').textContent = h;
+        document.getElementById('defaultPinHint').classList.add('hidden');
+        showToast('เปลี่ยนรหัสผ่านสำเร็จแล้ว');
+      });
+
+      document.getElementById('btnResetDefaultPin').addEventListener('click', () => {
+        localStorage.removeItem(PIN_HASH_KEY);
+        document.getElementById('currentPinHashDisplay').textContent = getActivePinHash();
+        showToast('รีเซ็ตรหัสผ่านกลับเป็น 2569 แล้ว');
+      });
+
+      document.getElementById('btnCopyPinHash').addEventListener('click', () => {
+        if (copyText(getActivePinHash())) showToast('คัดลอกค่า SHA-256 Hash แล้ว');
+      });
+
+      document.getElementById('autoLockSelect').addEventListener('change', e => {
+        localStorage.setItem(AUTOLOCK_KEY, e.target.value);
+        resetAutoLockTimer();
+        showToast('อัปเดตการตั้งค่า Auto-Lock แล้ว');
+      });
+
+      // PWA Modal
+      const pwaModal = document.getElementById('pwaModal');
+      const openPwaModal = () => {
+        updatePwaStatusBadges();
+        pwaModal.classList.remove('hidden');
+        pwaModal.classList.add('flex');
+      };
+      const closePwaModal = () => {
+        pwaModal.classList.add('hidden');
+        pwaModal.classList.remove('flex');
+      };
+      document.getElementById('btnOpenPwaModal').addEventListener('click', openPwaModal);
+      document.getElementById('btnMobileOpenPwa').addEventListener('click', () => { closeMobileDrawer(); openPwaModal(); });
+      document.getElementById('btnClosePwaModal').addEventListener('click', closePwaModal);
+
+      document.getElementById('btnDirectPwaInstall').addEventListener('click', async () => {
+        if (!uiState.deferredPwaPrompt) return;
+        uiState.deferredPwaPrompt.prompt();
+        await uiState.deferredPwaPrompt.userChoice;
+        uiState.deferredPwaPrompt = null;
+        document.getElementById('btnDirectPwaInstall').disabled = true;
+      });
+
+      document.getElementById('btnDownloadManifest').addEventListener('click', () => {
+        const man = {
+          name: 'OSINT Investigation Workbench',
+          short_name: 'OSINT Workbench',
+          start_url: './index.html',
+          display: 'standalone',
+          background_color: '#070b14',
+          theme_color: '#070b14',
+          icons: [
+            { src: generatePwaIconDataUrl(192), sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+            { src: generatePwaIconDataUrl(512), sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+          ]
+        };
+        downloadFile('manifest.json', JSON.stringify(man, null, 2), 'application/json');
+        showToast('ดาวน์โหลด manifest.json แล้ว');
+      });
+
+      document.getElementById('btnDownloadSw').addEventListener('click', () => {
+        const swCode = `const CACHE_NAME = 'osint-workbench-v3';
+const ASSETS = ['./', './index.html', './manifest.json'];
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(ASSETS)));
+  self.skipWaiting();
+});
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))));
+  self.clients.claim();
+});
+self.addEventListener('fetch', e => {
+  e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).catch(() => caches.match('./index.html'))));
+});`;
+        downloadFile('sw.js', swCode, 'application/javascript');
+        showToast('ดาวน์โหลด sw.js แล้ว');
+      });
+
+      // TAB 1: Selector Inputs
+      const bindSelector = (id, key, isCheck) => {
+        const el = document.getElementById(id);
+        el.addEventListener(isCheck ? 'change' : 'input', () => {
+          const c = getCurrentCase();
+          c.selectors[key] = isCheck ? el.checked : el.value;
+          c.customDorks = {};
+          saveState();
+          renderTab1();
+        });
+      };
+      bindSelector('selPhone', 'phone');
+      bindSelector('selEmail', 'email');
+      bindSelector('selFacebook', 'facebook');
+      bindSelector('selName', 'name');
+      bindSelector('selLine', 'line');
+      bindSelector('selPlate', 'plate');
+      bindSelector('selProvince', 'province', true);
+      bindSelector('selBank', 'bank');
+      bindSelector('selExtra', 'extra');
+      bindSelector('chkGovOnly', 'govOnly', true);
+
+      document.getElementById('btnTogglePhoneMode').addEventListener('click', () => {
+        uiState.phoneFullMode = !uiState.phoneFullMode;
+        getCurrentCase().customDorks = {};
+        renderTab1();
+      });
+
+      document.getElementById('btnClearSelectors').addEventListener('click', () => {
+        const c = getCurrentCase();
+        c.selectors = { phone: '', email: '', facebook: '', name: '', line: '', plate: '', province: '', bank: '', extra: '', govOnly: false };
+        c.customDorks = {};
+        c.checkedDorks = {};
+        saveState();
+        renderTab1();
+        showToast('ล้างข้อมูลช่องกรอกทั้งหมดแล้ว');
+      });
+
+      document.getElementById('btnSyncSelectorsToGraph').addEventListener('click', () => {
+        const c = getCurrentCase();
+        const s = c.selectors;
+        const added = [];
+        if (s.name.trim()) added.push(addNodeToGraph(s.name.trim(), 'person'));
+        if (s.phone.trim()) added.push(addNodeToGraph(s.phone.trim(), 'phone'));
+        if (s.facebook.trim()) added.push(addNodeToGraph(s.facebook.trim(), 'social'));
+        if (s.email.trim()) added.push(addNodeToGraph(s.email.trim(), 'email'));
+        if (s.line.trim()) added.push(addNodeToGraph('LINE: ' + s.line.trim(), 'email'));
+        if (s.plate.trim()) added.push(addNodeToGraph(`${s.plate.trim()} ${s.province}`.trim(), 'vehicle'));
+        if (s.bank.trim()) added.push(addNodeToGraph('บัญชี: ' + s.bank.trim(), 'bank'));
+        if (added.length === 0) { showToast('กรุณากรอกตัวระบุอย่างน้อย 1 ช่องก่อน', 'warn'); return; }
+        for (let i = 1; i < added.length; i++) {
+          const exists = c.graph.edges.some(e => (e.from === added[0].id && e.to === added[i].id) || (e.from === added[i].id && e.to === added[0].id));
+          if (!exists) c.graph.edges.push({ id: 'e_' + Date.now() + i, from: added[0].id, to: added[i].id, label: 'เชื่อมโยง' });
+        }
+        autoLayoutGraph();
+        saveState();
+        renderTab3();
+        switchMainTab('graph');
+        showToast(`ส่งตัวระบุ ${added.length} รายการเข้าผังเครือข่ายแล้ว`);
+      });
+
+      document.getElementById('btnExportDorksTxt').addEventListener('click', () => {
+        const c = getCurrentCase();
+        const dorks = buildDorksForCase(c);
+        const lines = [
+          '==================================================',
+          'OSINT INVESTIGATION WORKBENCH — DORKS REPORT',
+          `เคส: ${c.name}`,
+          `ผู้ปฏิบัติงาน: ${appState.operatorName || '-'}`,
+          `วัน-เวลา (พ.ศ.): ${formatThaiDateTime(new Date())}`,
+          '==================================================',
+          ''
+        ];
+        dorks.forEach((d, i) => {
+          const q = c.customDorks[d.id] !== undefined ? c.customDorks[d.id] : d.query;
+          lines.push(`[${i + 1}] (${d.cat}) ${d.title} ${c.checkedDorks[d.id] ? '[ตรวจแล้ว]' : ''}`);
+          lines.push(q);
+          lines.push('');
+        });
+        downloadFile(`dorks_report_${Date.now()}.txt`, lines.join('\n'), 'text/plain;charset=utf-8');
+        showToast('ส่งออกรายงานคำค้น .TXT แล้ว');
+      });
+
+      // Dork Cards Delegation
+      document.getElementById('dorkCardsContainer').addEventListener('input', e => {
+        if (e.target.classList.contains('dork-textarea')) {
+          const id = e.target.getAttribute('data-edit-id');
+          const c = getCurrentCase();
+          c.customDorks[id] = e.target.value;
+          saveState();
+          const wc = countWords(e.target.value);
+          const badge = document.querySelector(`[data-wc-id="${id}"]`);
+          if (badge) {
+            badge.textContent = `${wc}/32 คำ`;
+            badge.className = `rounded-md border px-2 py-0.5 font-mono-code text-[10px] font-semibold ${wc <= 32 ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300' : 'border-rose-500/50 bg-rose-500/15 text-rose-300'}`;
+          }
+        }
+      });
+
+      document.getElementById('dorkCardsContainer').addEventListener('change', e => {
+        if (e.target.classList.contains('dork-check')) {
+          const id = e.target.getAttribute('data-chk-id');
+          const c = getCurrentCase();
+          c.checkedDorks[id] = e.target.checked;
+          saveState();
+          renderTab1();
+        }
+      });
+
+      document.getElementById('dorkCardsContainer').addEventListener('click', e => {
+        const btn = e.target.closest('.dork-btn');
+        if (!btn) return;
+        const id = btn.getAttribute('data-id');
+        const act = btn.getAttribute('data-action');
+        const ta = document.querySelector(`[data-edit-id="${id}"]`);
+        const query = ta ? ta.value.trim() : '';
+        if (!query) return;
+
+        if (act === 'copy') {
+          if (copyText(query)) showToast('คัดลอกคำสั่งค้นหาแล้ว');
+        } else if (act === 'google') {
+          window.open(`https://www.google.com/search?q=${encodeURIComponent(query)}`, '_blank', 'noopener,noreferrer');
+        } else if (act === 'yandex') {
+          window.open(`https://yandex.com/search/?text=${encodeURIComponent(query)}`, '_blank', 'noopener,noreferrer');
+        } else if (act === 'bing') {
+          window.open(`https://www.bing.com/search?q=${encodeURIComponent(query)}`, '_blank', 'noopener,noreferrer');
+        } else if (act === 'ddg') {
+          window.open(`https://duckduckgo.com/?q=${encodeURIComponent(query)}`, '_blank', 'noopener,noreferrer');
+        } else if (act === 'evidence') {
+          const title = btn.getAttribute('data-title') || 'ผลการค้นหา Dork';
+          const c = getCurrentCase();
+          c.evidence.unshift({
+            id: 'ev_' + Date.now(),
+            timestamp: formatThaiDateTime(new Date()),
+            title: title,
+            category: 'เอกสารสาธารณะ',
+            source: `https://www.google.com/search?q=${encodeURIComponent(query)}`,
+            rel: 'C',
+            acc: '3',
+            status: 'รอยืนยัน',
+            notes: `คำค้นที่ใช้: ${query}`
+          });
+          saveState();
+          renderTab2();
+          showToast('ส่งเข้าบันทึกหลักฐาน (แท็บ 2) แล้ว');
+        }
+      });
+
+      // TAB 2: Evidence Log Events
+      const clearEvForm = () => {
+        document.getElementById('evEditId').value = '';
+        document.getElementById('evTitle').value = '';
+        document.getElementById('evSource').value = '';
+        document.getElementById('evNotes').value = '';
+        document.getElementById('evRel').value = 'B';
+        document.getElementById('evAcc').value = '2';
+        document.getElementById('evStatus').value = 'รอยืนยัน';
+        document.getElementById('evidenceFormTitle').textContent = 'เพิ่มรายการหลักฐานใหม่ (Admiralty System A1–F6)';
+        document.getElementById('btnCancelEditEvidence').classList.add('hidden');
+      };
+
+      document.getElementById('btnSaveEvidence').addEventListener('click', () => {
+        const title = (document.getElementById('evTitle').value || '').trim();
+        if (!title) { showToast('กรุณากรอกหัวข้อหลักฐาน', 'warn'); return; }
+        const c = getCurrentCase();
+        const editId = document.getElementById('evEditId').value;
+        const item = {
+          id: editId || ('ev_' + Date.now()),
+          timestamp: formatThaiDateTime(new Date()),
+          title,
+          category: document.getElementById('evCategory').value,
+          source: (document.getElementById('evSource').value || '').trim(),
+          rel: document.getElementById('evRel').value,
+          acc: document.getElementById('evAcc').value,
+          status: document.getElementById('evStatus').value,
+          notes: (document.getElementById('evNotes').value || '').trim()
+        };
+        if (editId) {
+          const idx = c.evidence.findIndex(x => x.id === editId);
+          if (idx >= 0) {
+            item.timestamp = c.evidence[idx].timestamp;
+            c.evidence[idx] = item;
+          }
+          showToast('อัปเดตหลักฐานเรียบร้อยแล้ว');
+        } else {
+          c.evidence.unshift(item);
+          showToast('บันทึกหลักฐานใหม่แล้ว');
+        }
+        saveState();
+        clearEvForm();
+        renderTab2();
+      });
+
+      document.getElementById('btnCancelEditEvidence').addEventListener('click', clearEvForm);
+      ['evSearchInput', 'evFilterRel', 'evFilterStatus'].forEach(id => {
+        document.getElementById(id).addEventListener('input', renderTab2);
+        document.getElementById(id).addEventListener('change', renderTab2);
+      });
+
+      const handleEvAction = e => {
+        const btn = e.target.closest('.ev-act-btn');
+        if (!btn) return;
+        const act = btn.getAttribute('data-ev-act');
+        const id = btn.getAttribute('data-id');
+        const c = getCurrentCase();
+        const item = c.evidence.find(x => x.id === id);
+        if (!item) return;
+
+        if (act === 'edit') {
+          document.getElementById('evEditId').value = item.id;
+          document.getElementById('evTitle').value = item.title;
+          document.getElementById('evCategory').value = item.category;
+          document.getElementById('evSource').value = item.source;
+          document.getElementById('evRel').value = item.rel;
+          document.getElementById('evAcc').value = item.acc;
+          document.getElementById('evStatus').value = item.status;
+          document.getElementById('evNotes').value = item.notes;
+          document.getElementById('evidenceFormTitle').textContent = 'แก้ไขรายการหลักฐาน';
+          document.getElementById('btnCancelEditEvidence').classList.remove('hidden');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else if (act === 'graph') {
+          addNodeToGraph(item.title.slice(0, 32), 'social');
+          saveState();
+          renderTab3();
+          switchMainTab('graph');
+          showToast('เพิ่มหลักฐานเข้าผังเครือข่ายแล้ว');
+        } else if (act === 'del') {
+          showDialog({
+            title: 'ลบรายการหลักฐาน',
+            message: `ต้องการลบหลักฐาน "${item.title}" หรือไม่?`,
+            onConfirm: () => {
+              c.evidence = c.evidence.filter(x => x.id !== id);
+              saveState();
+              renderTab2();
+              showToast('ลบหลักฐานแล้ว');
+            }
+          });
+        }
+      };
+      document.getElementById('evidenceTableBody').addEventListener('click', handleEvAction);
+      document.getElementById('evidenceMobileList').addEventListener('click', handleEvAction);
+
+      document.getElementById('btnExportCsv').addEventListener('click', () => {
+        const c = getCurrentCase();
+        const esc = v => `"${String(v || '').replace(/"/g, '""')}"`;
+        const rows = [
+          [`# เคส: ${c.name} | ผู้ปฏิบัติงาน: ${appState.operatorName || '-'} | เวลา: ${formatThaiDateTime(new Date())}`],
+          ['วัน-เวลา (พ.ศ.)', 'หัวข้อหลักฐาน', 'หมวดหมู่', 'แหล่งที่มา/ลิงก์', 'เกณฑ์ A1-F6', 'สถานะ', 'หมายเหตุ']
+        ];
+        c.evidence.forEach(e => {
+          rows.push([e.timestamp, e.title, e.category, e.source, `${e.rel}${e.acc}`, e.status, e.notes]);
+        });
+        const csv = '\uFEFF' + rows.map(r => r.map(esc).join(',')).join('\r\n');
+        downloadFile(`evidence_${Date.now()}.csv`, csv, 'text/csv;charset=utf-8');
+        showToast('ส่งออกไฟล์ .CSV (รองรับ Excel ภาษาไทย) แล้ว');
+      });
+
+      document.getElementById('btnExportEvidenceTxt').addEventListener('click', () => {
+        const c = getCurrentCase();
+        const lines = [
+          '==================================================',
+          'OSINT EVIDENCE LOG SUMMARY (ADMIRALTY A1-F6)',
+          `เคส: ${c.name}`,
+          `ผู้ปฏิบัติงาน: ${appState.operatorName || '-'}`,
+          `วัน-เวลา (พ.ศ.): ${formatThaiDateTime(new Date())}`,
+          '==================================================',
+          ''
+        ];
+        c.evidence.forEach((e, i) => {
+          lines.push(`[${i + 1}] ${e.title} (${e.rel}${e.acc} | ${e.status})`);
+          lines.push(`    เวลา: ${e.timestamp} | หมวดหมู่: ${e.category}`);
+          if (e.source) lines.push(`    แหล่งที่มา: ${e.source}`);
+          if (e.notes) lines.push(`    หมายเหตุ: ${e.notes}`);
+          lines.push('');
+        });
+        downloadFile(`evidence_summary_${Date.now()}.txt`, lines.join('\n'), 'text/plain;charset=utf-8');
+        showToast('ส่งออกรายงานหลักฐาน .TXT แล้ว');
+      });
+
+      // TAB 3: Graph Controls & Canvas Interactions
+      document.getElementById('btnGraphAddNode').addEventListener('click', () => {
+        const label = (document.getElementById('graphNodeLabel').value || '').trim();
+        if (!label) { showToast('กรุณากรอกชื่อโหนด', 'warn'); return; }
+        const type = document.getElementById('graphNodeType').value;
+        addNodeToGraph(label, type);
+        document.getElementById('graphNodeLabel').value = '';
+        saveState();
+        renderTab3();
+      });
+
+      document.getElementById('btnGraphAddEdge').addEventListener('click', () => {
+        const from = document.getElementById('graphEdgeFrom').value;
+        const to = document.getElementById('graphEdgeTo').value;
+        const label = (document.getElementById('graphEdgeLabel').value || '').trim() || 'เชื่อมโยง';
+        if (!from || !to || from === to) { showToast('กรุณาเลือกโหนดต้นทางและปลายทางที่ต่างกัน', 'warn'); return; }
+        const c = getCurrentCase();
+        c.graph.edges.push({ id: 'e_' + Date.now(), from, to, label });
+        document.getElementById('graphEdgeLabel').value = '';
+        saveState();
+        renderTab3();
+      });
+
+      document.getElementById('btnGraphImportTab1').addEventListener('click', () => {
+        document.getElementById('btnSyncSelectorsToGraph').click();
+      });
+
+      document.getElementById('btnGraphAutoLayout').addEventListener('click', () => {
+        autoLayoutGraph();
+        saveState();
+        drawGraphCanvas();
+      });
+
+      document.getElementById('btnGraphResetZoom').addEventListener('click', () => {
+        uiState.graph.zoom = 1;
+        uiState.graph.panX = 0;
+        uiState.graph.panY = 0;
+        drawGraphCanvas();
+      });
+
+      document.getElementById('btnGraphDeleteSelected').addEventListener('click', () => {
+        const id = uiState.graph.selectedNodeId;
+        if (!id) { showToast('กรุณาคลิกเลือกโหนดบนผังก่อนลบ', 'warn'); return; }
+        const c = getCurrentCase();
+        c.graph.nodes = c.graph.nodes.filter(n => n.id !== id);
+        c.graph.edges = c.graph.edges.filter(e => e.from !== id && e.to !== id);
+        uiState.graph.selectedNodeId = null;
+        document.getElementById('graphSelectedInfo').classList.add('hidden');
+        saveState();
+        renderTab3();
+        showToast('ลบโหนดที่เลือกแล้ว');
+      });
+
+      const generateHighResGraphPng = () => {
+        const off = document.createElement('canvas');
+        const w = 1400, h = 900, dpr = 2;
+        off.width = w * dpr;
+        off.height = h * dpr;
+        const ctx = off.getContext('2d');
+        drawGraphToContext(ctx, w, h, dpr, true);
+        return off.toDataURL('image/png');
+      };
+
+      document.getElementById('btnGraphExportPng').addEventListener('click', () => {
+        const dataUrl = generateHighResGraphPng();
+        const a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = `osint_link_chart_${Date.now()}.png`;
+        a.click();
+        showToast('ส่งออกภาพผังเครือข่าย .PNG ความละเอียดสูงแล้ว');
+      });
+
+      document.getElementById('btnGraphPopout').addEventListener('click', () => {
+        const dataUrl = generateHighResGraphPng();
+        const win = window.open('', '_blank');
+        if (win) {
+          win.document.write(`<!DOCTYPE html><html><head><title>OSINT Link Chart</title><style>body{margin:0;background:#070b14;display:flex;align-items:center;justify-content:center;min-height:100vh;}img{max-width:100%;height:auto;}</style></head><body><img src="${dataUrl}" /></body></html>`);
+          win.document.close();
+        }
+      });
+
+      // Canvas Mouse & Touch Interactions
+      const canvas = document.getElementById('linkGraphCanvas');
+      const updateSelectedBadge = node => {
+        const badge = document.getElementById('graphSelectedInfo');
+        if (node) {
+          badge.textContent = `เลือกโหนด: ${node.label}`;
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+      };
+
+      canvas.addEventListener('mousedown', e => {
+        const w = screenToWorld(canvas, e.clientX, e.clientY);
+        const hit = findNodeAt(w.x, w.y);
+        uiState.graph.lastPointerX = e.clientX;
+        uiState.graph.lastPointerY = e.clientY;
+        if (hit) {
+          uiState.graph.selectedNodeId = hit.id;
+          uiState.graph.draggingNodeId = hit.id;
+          updateSelectedBadge(hit);
+        } else {
+          uiState.graph.selectedNodeId = null;
+          uiState.graph.isPanning = true;
+          updateSelectedBadge(null);
+        }
+        drawGraphCanvas();
+      });
+
+      window.addEventListener('mousemove', e => {
+        if (uiState.graph.draggingNodeId) {
+          const w = screenToWorld(canvas, e.clientX, e.clientY);
+          const n = getCurrentCase().graph.nodes.find(x => x.id === uiState.graph.draggingNodeId);
+          if (n) { n.x = w.x; n.y = w.y; drawGraphCanvas(); }
+        } else if (uiState.graph.isPanning) {
+          uiState.graph.panX += e.clientX - uiState.graph.lastPointerX;
+          uiState.graph.panY += e.clientY - uiState.graph.lastPointerY;
+          uiState.graph.lastPointerX = e.clientX;
+          uiState.graph.lastPointerY = e.clientY;
+          drawGraphCanvas();
+        }
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (uiState.graph.draggingNodeId) saveState();
+        uiState.graph.draggingNodeId = null;
+        uiState.graph.isPanning = false;
+      });
+
+      canvas.addEventListener('wheel', e => {
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.1 : 0.9;
+        uiState.graph.zoom = Math.max(0.3, Math.min(3.0, uiState.graph.zoom * factor));
+        drawGraphCanvas();
+      }, { passive: false });
+
+      // Touch drag & 2-finger pinch zoom
+      canvas.addEventListener('touchstart', e => {
+        if (e.touches.length === 1) {
+          const t = e.touches[0];
+          const w = screenToWorld(canvas, t.clientX, t.clientY);
+          const hit = findNodeAt(w.x, w.y);
+          uiState.graph.lastPointerX = t.clientX;
+          uiState.graph.lastPointerY = t.clientY;
+          if (hit) {
+            uiState.graph.selectedNodeId = hit.id;
+            uiState.graph.draggingNodeId = hit.id;
+            updateSelectedBadge(hit);
+          } else {
+            uiState.graph.isPanning = true;
+          }
+          drawGraphCanvas();
+        } else if (e.touches.length === 2) {
+          uiState.graph.draggingNodeId = null;
+          uiState.graph.isPanning = false;
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          uiState.graph.pinchDist = Math.hypot(dx, dy);
+        }
+      }, { passive: true });
+
+      canvas.addEventListener('touchmove', e => {
+        if (e.touches.length === 1) {
+          const t = e.touches[0];
+          if (uiState.graph.draggingNodeId) {
+            const w = screenToWorld(canvas, t.clientX, t.clientY);
+            const n = getCurrentCase().graph.nodes.find(x => x.id === uiState.graph.draggingNodeId);
+            if (n) { n.x = w.x; n.y = w.y; drawGraphCanvas(); }
+          } else if (uiState.graph.isPanning) {
+            uiState.graph.panX += t.clientX - uiState.graph.lastPointerX;
+            uiState.graph.panY += t.clientY - uiState.graph.lastPointerY;
+            uiState.graph.lastPointerX = t.clientX;
+            uiState.graph.lastPointerY = t.clientY;
+            drawGraphCanvas();
+          }
+        } else if (e.touches.length === 2 && uiState.graph.pinchDist > 0) {
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          const dist = Math.hypot(dx, dy);
+          const ratio = dist / uiState.graph.pinchDist;
+          uiState.graph.zoom = Math.max(0.3, Math.min(3.0, uiState.graph.zoom * ratio));
+          uiState.graph.pinchDist = dist;
+          drawGraphCanvas();
+        }
+      }, { passive: true });
+
+      canvas.addEventListener('touchend', () => {
+        if (uiState.graph.draggingNodeId) saveState();
+        uiState.graph.draggingNodeId = null;
+        uiState.graph.isPanning = false;
+        uiState.graph.pinchDist = 0;
+      });
+
+      window.addEventListener('resize', () => {
+        if (uiState.activeTab === 'graph') drawGraphCanvas();
+      });
+
+      // TAB 4: EXIF & Geo Pivot Events
+      const dropzone = document.getElementById('exifDropzone');
+      const fileInput = document.getElementById('exifFileInput');
+      fileInput.addEventListener('change', e => {
+        if (e.target.files && e.target.files[0]) handleImageFile(e.target.files[0]);
+        e.target.value = '';
+      });
+      dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('border-cyan-400', 'bg-cyan-500/5'); });
+      dropzone.addEventListener('dragleave', () => { dropzone.classList.remove('border-cyan-400', 'bg-cyan-500/5'); });
+      dropzone.addEventListener('drop', e => {
+        e.preventDefault();
+        dropzone.classList.remove('border-cyan-400', 'bg-cyan-500/5');
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) handleImageFile(e.dataTransfer.files[0]);
+      });
+
+      document.getElementById('btnCopyHash').addEventListener('click', () => {
+        const h = document.getElementById('exifSha256').textContent;
+        if (h && h !== '-' && copyText(h)) showToast('คัดลอกค่า SHA-256 Hash แล้ว');
+      });
+
+      document.getElementById('btnSaveExifToEvidence').addEventListener('click', () => {
+        if (!uiState.lastExifInfo) return;
+        const info = uiState.lastExifInfo;
+        const c = getCurrentCase();
+        c.evidence.unshift({
+          id: 'ev_' + Date.now(),
+          timestamp: formatThaiDateTime(new Date()),
+          title: `ตรวจภาพ: ${info.fileName}`,
+          category: 'ภาพถ่าย/พิกัด',
+          source: info.gps ? `https://www.google.com/maps?q=${info.gps.replace(/\s+/g, '')}` : 'ไฟล์ภาพในเครื่อง',
+          rel: 'B',
+          acc: '2',
+          status: 'รอยืนยัน',
+          notes: `SHA-256: ${info.sha256} | กล้อง: ${info.camera}${info.dateOriginal ? ' | ถ่ายเมื่อ: ' + info.dateOriginal : ''}${info.gps ? ' | GPS: ' + info.gps : ''}`
+        });
+        saveState();
+        renderTab2();
+        showToast('บันทึกข้อมูลภาพและ SHA-256 ลง Evidence Log แล้ว');
+      });
+
+      document.getElementById('geoCoordsInput').addEventListener('input', renderGeoLinks);
+      document.getElementById('btnAddGeoToGraph').addEventListener('click', () => {
+        const raw = (document.getElementById('geoCoordsInput').value || '').trim();
+        if (!raw) { showToast('กรุณากรอกพิกัดก่อนเพิ่มเข้าผัง', 'warn'); return; }
+        addNodeToGraph(`พิกัด ${raw}`, 'location');
+        saveState();
+        renderTab3();
+        switchMainTab('graph');
+        showToast('เพิ่มพิกัดเข้าผังเครือข่ายแล้ว');
+      });
+    }
+
+    // ==================== BOOTSTRAP ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      startClock();
+      initPwaSupport();
+      loadState();
+      initPinGate();
+      initEvents();
+      switchMainTab('dorks');
+      renderAll();
+    });
+  })();
+  </script>
+</body>
+</html>
