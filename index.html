@@ -64,6 +64,7 @@ input, select, textarea { font-size: 16px; }
   flex-direction: column;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   padding-top: env(safe-area-inset-top);
   padding-bottom: env(safe-area-inset-bottom);
 }
@@ -111,6 +112,66 @@ input, select, textarea { font-size: 16px; }
   padding: 5px 10px;
   border-radius: 6px;
   white-space: nowrap;
+}
+.mobile-sidebar-status {
+  display: none;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: auto;
+  padding: 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+@media (max-width: 767px) {
+  .topbar {
+    padding: 6px 10px;
+    gap: 6px;
+    min-height: 48px;
+    flex-wrap: nowrap;
+  }
+  .brand-group {
+    gap: 7px;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .brand-logo {
+    width: 28px;
+    height: 28px;
+    font-size: 12px;
+    border-radius: 7px;
+  }
+  .brand-title {
+    font-size: 13.5px;
+    line-height: 1.2;
+  }
+  .brand-sub {
+    display: none;
+  }
+  .topbar-actions {
+    gap: 5px;
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+  }
+  .topbar-actions .clock-pill,
+  #fullscreenBtn,
+  .topbar .btn-label {
+    display: none;
+  }
+  .topbar .btn-sm {
+    min-width: 34px;
+    height: 34px;
+    padding: 0 7px;
+    font-size: 15px;
+  }
+  .main-content {
+    padding: 12px;
+    padding-bottom: calc(78px + env(safe-area-inset-bottom));
+  }
+  .mobile-sidebar-status {
+    display: flex;
+  }
 }
 
 /* Desktop Tabs */
@@ -484,10 +545,10 @@ tr:hover td { background: rgba(255,255,255,.02); }
     </div>
     <div class="topbar-actions">
       <div id="thaiClock" class="clock-pill">--/--/2569 --:--:--</div>
-      <button type="button" class="btn btn-sm" id="openReportBtn" title="สร้างรายงานสรุปเคส">📄 รายงานเคส</button>
-      <button type="button" class="btn btn-sm" id="openSettingsBtn" title="ตั้งค่า PIN & PWA">⚙ ตั้งค่า</button>
-      <button type="button" class="btn btn-sm" id="fullscreenBtn" title="เต็มหน้าจอ">⛶</button>
-      <button type="button" class="btn btn-sm btn-danger" id="lockNowBtn" title="ล็อกหน้าจอด่วน">🔒 ล็อก</button>
+      <button type="button" class="btn btn-sm" id="openReportBtn" title="สร้างรายงานสรุปเคส" aria-label="สร้างรายงานสรุปเคส"><span>📄</span><span class="btn-label">รายงานเคส</span></button>
+      <button type="button" class="btn btn-sm" id="openSettingsBtn" title="ตั้งค่า PIN & PWA" aria-label="ตั้งค่า PIN และ PWA"><span>⚙</span><span class="btn-label">ตั้งค่า</span></button>
+      <button type="button" class="btn btn-sm" id="fullscreenBtn" title="เต็มหน้าจอ" aria-label="เต็มหน้าจอ">⛶</button>
+      <button type="button" class="btn btn-sm btn-danger" id="lockNowBtn" title="ล็อกหน้าจอด่วน" aria-label="ล็อกหน้าจอด่วน"><span>🔒</span><span class="btn-label">ล็อก</span></button>
     </div>
   </header>
 
@@ -529,6 +590,14 @@ tr:hover td { background: rgba(255,255,255,.02); }
           </label>
         </div>
         <button type="button" class="btn btn-danger btn-sm" id="deleteCaseBtn">🗑 ลบเคสปัจจุบัน</button>
+      </div>
+
+      <div class="mobile-sidebar-status">
+        <div id="mobileClock" class="mono text-sm" style="color:var(--brand);text-align:center;">--/--/2569 --:--:--</div>
+        <div class="row" style="justify-content:center;">
+          <span id="mobileCryptoBadge" class="badge badge-ok">AES-GCM เข้ารหัสแล้ว</span>
+          <span id="mobilePwaBadge" class="badge">Local-First</span>
+        </div>
       </div>
     </aside>
 
@@ -1057,11 +1126,15 @@ tr:hover td { background: rgba(255,255,255,.02); }
     const c = currentCase();
     return `เคส: ${c.name || 'ไม่ระบุ'} | ผู้ปฏิบัติงาน: ${c.investigator || 'ไม่ระบุ'} | เวลา: ${getThaiDateTimeStr()}`;
   }
-  setInterval(() => {
+  function updateClocks() {
+    const nowStr = getThaiDateTimeStr();
     const el = document.getElementById('thaiClock');
-    if (el) el.textContent = getThaiDateTimeStr();
-  }, 1000);
-  document.getElementById('thaiClock').textContent = getThaiDateTimeStr();
+    const mel = document.getElementById('mobileClock');
+    if (el) el.textContent = nowStr;
+    if (mel) mel.textContent = nowStr;
+  }
+  setInterval(updateClocks, 1000);
+  updateClocks();
 
   /* =========================================================
      4. APPLICATION STATE
@@ -2510,12 +2583,18 @@ tr:hover td { background: rgba(255,255,255,.02); }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
-  document.getElementById('pwaStatusBadge').textContent =
-    (window.matchMedia('(display-mode: standalone)').matches ? 'PWA Standalone' : (location.protocol === 'https:' ? 'HTTPS Ready' : 'Local / File'));
+  const pwaLabel = (window.matchMedia('(display-mode: standalone)').matches ? 'PWA Standalone' : (location.protocol === 'https:' ? 'HTTPS Ready' : 'Local / File'));
+  document.getElementById('pwaStatusBadge').textContent = pwaLabel;
+  const mpwa = document.getElementById('mobilePwaBadge');
+  if (mpwa) mpwa.textContent = pwaLabel;
   if (!hasWebCrypto) {
-    const b = document.getElementById('cryptoStatusBadge');
-    b.textContent = 'Local Mode (Pure SHA-256)';
-    b.className = 'badge badge-warn';
+    ['cryptoStatusBadge', 'mobileCryptoBadge'].forEach(id => {
+      const b = document.getElementById(id);
+      if (b) {
+        b.textContent = 'Local Mode (Pure SHA-256)';
+        b.className = 'badge badge-warn';
+      }
+    });
   }
 
   function esc(str) {
